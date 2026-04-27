@@ -1,0 +1,2544 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Media Matrix — Sales & Database Dashboard</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<script src="https://unpkg.com/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f6fb;--surface:#ffffff;--surface2:#f0f3fa;--surface3:#e6ebf7;
+  --border:#dde3f0;--border-h:#b8c4e0;
+  --text:#18213a;--text-mid:#4a5580;--text-dim:#8b96bb;
+  --blue:#1877f2;--blue-d:#1260c8;--blue-bg:#eef4ff;--blue-border:#c0d4fa;
+  --green:#16a34a;--green-bg:#f0fdf4;--green-border:#bbf7d0;
+  --red:#dc2626;--red-bg:#fef2f2;--red-border:#fecaca;
+  --yellow:#d97706;--yellow-bg:#fffbeb;--yellow-border:#fde68a;
+  --orange:#ea580c;--orange-bg:#fff7ed;--orange-border:#fdba74;
+  --sidebar-w:236px;--r:10px;--rs:7px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 12px rgba(0,0,0,.05);
+  --shadow-md:0 4px 20px rgba(0,0,0,.09);
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;min-height:100vh}
+
+/* ── LOGIN ─────────────────────────────────────────────────────── */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#eef4ff 0%,#f4f6fb 50%,#f0fdf4 100%)}
+.login-card{background:#fff;border:1px solid var(--border);border-radius:18px;padding:40px 36px;width:100%;max-width:440px;box-shadow:var(--shadow-md)}
+.login-logo{text-align:center;margin-bottom:24px}
+.login-logo-mark{width:150px;height:108px;object-fit:contain;display:block;margin:0 auto 10px}
+.login-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text)}
+.login-sub{font-size:11px;color:var(--text-dim);letter-spacing:.08em;text-transform:uppercase;margin-top:3px;font-weight:600}
+.lf{margin-bottom:13px}
+.ll{font-size:10px;color:var(--text-mid);letter-spacing:.07em;text-transform:uppercase;margin-bottom:5px;display:block;font-weight:700}
+.li{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:inherit;font-size:13px;padding:11px 14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.li:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg)}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px}
+.role-card{border:2px solid var(--border);border-radius:var(--rs);padding:16px 12px;cursor:pointer;transition:all .2s;text-align:center;background:var(--surface2)}
+.role-card:hover{border-color:var(--blue-border);background:var(--blue-bg)}
+.role-card.sel{border-color:var(--blue);background:var(--blue-bg);box-shadow:0 0 0 3px var(--blue-bg)}
+.role-icon{font-size:26px;margin-bottom:7px}
+.role-name{font-size:13px;font-weight:700;color:var(--text)}
+.role-desc{font-size:10px;color:var(--text-dim);margin-top:3px;line-height:1.5}
+.login-btn{width:100%;background:var(--blue);color:#fff;border:none;border-radius:var(--rs);font-family:inherit;font-size:14px;font-weight:700;padding:13px;cursor:pointer;transition:all .2s;margin-top:6px;letter-spacing:.02em}
+.login-btn:hover{background:var(--blue-d);transform:translateY(-1px);box-shadow:0 6px 18px rgba(24,119,242,.3)}
+.login-err{font-size:11px;color:var(--red);text-align:center;margin-top:10px;display:none}
+
+/* ── APP SHELL ──────────────────────────────────────────────────── */
+.app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar-w);background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:50;box-shadow:2px 0 10px rgba(0,0,0,.04)}
+.sb-logo{padding:16px 14px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.sb-mark{width:118px;height:74px;object-fit:contain;display:block;flex-shrink:0}
+.sb-logo-text{font-family:'Syne',sans-serif;font-size:12px;font-weight:800;color:var(--text);line-height:1.2}
+.sb-logo-sub{font-size:9px;color:var(--text-dim);letter-spacing:.07em;text-transform:uppercase;margin-top:2px}
+.sb-nav{flex:1;padding:10px 8px;overflow-y:auto}
+.nav-section{font-size:10px;color:var(--text-dim);letter-spacing:.1em;text-transform:uppercase;padding:10px 10px 4px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:var(--rs);cursor:pointer;color:var(--text-mid);font-size:12px;font-weight:500;transition:all .15s;margin-bottom:2px;user-select:none}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--blue-bg);color:var(--blue);font-weight:700;border-left:3px solid var(--blue);padding-left:8px}
+.nav-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0}
+.sb-footer{padding:12px;border-top:1px solid var(--border)}
+.user-pill{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--rs);background:var(--surface2);border:1px solid var(--border)}
+.u-avatar{width:30px;height:30px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.u-info{flex:1;min-width:0}
+.u-name{font-size:12px;color:var(--text);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-role{font-size:10px;color:var(--blue);font-weight:600}
+.logout-btn{background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:15px;padding:4px;transition:color .15s}
+.logout-btn:hover{color:var(--red)}
+.main-content{margin-left:var(--sidebar-w);flex:1}
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:40;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.tb-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--text)}
+.tb-sub{font-size:11px;color:var(--text-dim);margin-top:1px}
+.tb-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.content-area{padding:22px;max-width:1300px}
+
+/* ── BUTTONS ─────────────────────────────────────────────────────── */
+.btn{font-family:inherit;font-size:11px;padding:8px 14px;border-radius:var(--rs);cursor:pointer;border:1px solid var(--border);transition:all .15s;font-weight:600;display:inline-flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.03em}
+.btn-ghost{background:#fff;color:var(--text-mid)}.btn-ghost:hover{border-color:var(--blue-border);color:var(--blue);background:var(--blue-bg)}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}.btn-primary:hover{background:var(--blue-d)}
+.btn-green{background:var(--green);color:#fff;border-color:var(--green)}.btn-green:hover{background:#15803d}
+.btn-sm{padding:5px 10px;font-size:10px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── CARDS ───────────────────────────────────────────────────────── */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.card-hdr{padding:13px 17px;background:var(--surface2);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.card-body{padding:18px}
+.card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+
+/* ── STAT GRID ───────────────────────────────────────────────────── */
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+@media(max-width:1000px){.stat-row{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
+.stat.hot{border-top:3px solid var(--orange)}.stat.warm{border-top:3px solid var(--yellow)}.stat.cold{border-top:3px solid #64748b}.stat.total{border-top:3px solid var(--blue)}
+.stat-label{font-size:10px;color:var(--text-dim);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;font-weight:700}
+.stat-value{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;color:var(--text)}
+.stat.hot .stat-value{color:var(--orange)}.stat.warm .stat-value{color:var(--yellow)}.stat.cold .stat-value{color:#64748b}.stat.total .stat-value{color:var(--blue)}
+.stat-sub{font-size:11px;color:var(--text-dim);margin-top:4px}
+.stat-pct{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-top:2px}
+
+/* ── BADGES ──────────────────────────────────────────────────────── */
+.badge{font-size:10px;padding:3px 9px;border-radius:20px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.badge-hot{background:var(--orange-bg);color:var(--orange);border:1px solid var(--orange-border)}
+.badge-warm{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
+.badge-cold{background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1}
+.badge-blue{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+.badge-green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+
+/* ── FORMS ───────────────────────────────────────────────────────── */
+.fg{margin-bottom:13px}
+.fl{font-size:10px;color:var(--text-mid);letter-spacing:.07em;text-transform:uppercase;margin-bottom:5px;display:block;font-weight:700}
+.fi,.fse{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:inherit;font-size:12px;padding:9px 12px;outline:none;transition:border-color .2s,box-shadow .2s}
+.fi:focus,.fse:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg)}
+select.fi,select.fse{cursor:pointer}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:800px){.g2,.g3{grid-template-columns:1fr}}
+.save-btn{width:100%;margin-top:16px;background:var(--blue);color:#fff;border:none;border-radius:var(--rs);font-family:inherit;font-size:13px;padding:12px;cursor:pointer;transition:all .2s;font-weight:700;letter-spacing:.02em}
+.save-btn:hover{background:var(--blue-d);box-shadow:0 4px 14px rgba(24,119,242,.3)}
+.save-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── TABLE ───────────────────────────────────────────────────────── */
+.tw{overflow-x:auto;border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;padding:11px 14px;border-bottom:1px solid var(--border);text-align:left;background:var(--surface2);font-weight:700;white-space:nowrap}
+td{font-size:12px;padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+
+/* ── PROGRESS BARS ───────────────────────────────────────────────── */
+.bar-wrap{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-label{font-size:11px;font-weight:600;width:70px;flex-shrink:0}
+.bar-track{flex:1;height:10px;background:var(--surface3);border-radius:5px;overflow:hidden}
+.bar-fill{height:10px;border-radius:5px;transition:width .6s ease}
+.bar-fill.hot{background:var(--orange)}.bar-fill.warm{background:var(--yellow)}.bar-fill.cold{background:#94a3b8}
+.bar-pct{font-size:11px;font-weight:700;width:38px;text-align:right;flex-shrink:0}
+.bar-count{font-size:10px;color:var(--text-dim);width:40px;text-align:right;flex-shrink:0}
+
+/* ── COMPARISON BLOCK ────────────────────────────────────────────── */
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.cmp-grid{grid-template-columns:1fr}}
+.cmp-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.cmp-period{font-size:10px;color:var(--text-dim);letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin-bottom:12px}
+.cmp-total{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--text);margin-bottom:4px}
+.cmp-sub{font-size:11px;color:var(--text-dim)}
+.delta-row{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap}
+.delta{font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px}
+.delta.up{background:var(--green-bg);color:var(--green)}.delta.dn{background:var(--red-bg);color:var(--red)}.delta.eq{background:var(--surface2);color:var(--text-dim)}
+.delta-label{font-size:11px;color:var(--text-mid)}
+
+/* ── CAMPAIGN TABLE IN SUMMARY ───────────────────────────────────── */
+.camp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.camp-row:last-child{border-bottom:none}
+.camp-name{font-size:12px;font-weight:600;flex:1}
+.camp-leads{font-size:12px;color:var(--text-mid);width:50px;text-align:center}
+.camp-bar{flex:2;height:8px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.camp-bar-fill{height:8px;border-radius:4px;background:var(--blue);transition:width .6s}
+.camp-pct{font-size:11px;font-weight:700;color:var(--blue);width:38px;text-align:right}
+
+/* ── PERIOD NAVIGATOR ────────────────────────────────────────────── */
+.period-nav{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.pnav-btn{background:#fff;border:1px solid var(--border);border-radius:var(--rs);color:var(--text-mid);cursor:pointer;padding:7px 13px;font-family:inherit;font-size:13px;transition:all .15s;box-shadow:var(--shadow)}
+.pnav-btn:hover{border-color:var(--blue-border);color:var(--blue);background:var(--blue-bg)}
+.pnav-label{font-size:13px;color:var(--text);min-width:180px;text-align:center;font-weight:600;background:#fff;border:1px solid var(--border);border-radius:var(--rs);padding:7px 14px;box-shadow:var(--shadow)}
+
+/* ── TOAST ───────────────────────────────────────────────────────── */
+.toast{position:fixed;bottom:24px;right:24px;background:#18213a;color:#fff;padding:12px 18px;border-radius:var(--rs);font-size:12px;font-weight:600;z-index:999;opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.ok{border-left:3px solid var(--green)}.toast.err{border-left:3px solid var(--red)}
+
+/* ── MISC ────────────────────────────────────────────────────────── */
+.divider{height:1px;background:var(--border);margin:16px 0}
+.hidden{display:none!important}
+.empty{text-align:center;padding:44px 20px;color:var(--text-dim)}
+.empty-icon{font-size:32px;margin-bottom:12px;opacity:.3}
+.sl{font-size:10px;color:var(--text-dim);letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-weight:700}
+.sl::after{content:'';flex:1;height:1px;background:var(--border)}
+.note-box{background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:var(--rs);padding:12px 14px;font-size:11px;color:var(--blue);margin-bottom:16px;line-height:1.6}
+.export-box{background:var(--green-bg);border:1px solid var(--green-border);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.export-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--green);margin-bottom:6px}
+.export-desc{font-size:12px;color:var(--text-mid);line-height:1.6;margin-bottom:14px}
+.sbar{background:#fff;border:1px solid var(--border);border-radius:var(--rs);padding:8px 14px;font-size:11px;display:flex;align-items:center;gap:8px;margin-bottom:16px;box-shadow:var(--shadow)}
+.sdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}.sdot.ok{background:var(--green)}.sdot.mock{background:var(--yellow)}
+.industry-chip{font-size:10px;padding:2px 8px;border-radius:12px;background:var(--surface2);color:var(--text-mid);border:1px solid var(--border);white-space:nowrap}
+
+/* ── TABS ─────────────────────────────────────────────────────────── */
+.tab-bar{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px}
+.tab-btn{font-family:inherit;font-size:12px;font-weight:600;padding:10px 20px;border:none;background:none;color:var(--text-mid);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;display:flex;align-items:center;gap:6px}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+/* ── BULK UPLOAD ─────────────────────────────────────────────────── */
+.bulk-drop{border:2px dashed var(--border);border-radius:var(--r);padding:32px;text-align:center;cursor:pointer;transition:all .2s;background:#fff;margin-bottom:16px}
+.bulk-drop:hover,.bulk-drop.drag{border-color:var(--blue);background:var(--blue-bg)}
+.bulk-drop-icon{font-size:32px;margin-bottom:10px;opacity:.5}
+.bulk-drop-text{font-size:13px;font-weight:600;color:var(--text-mid);margin-bottom:4px}
+.bulk-drop-sub{font-size:11px;color:var(--text-dim)}
+.bulk-preview{margin-top:16px}
+.bulk-count{font-size:12px;font-weight:700;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.bulk-err-row{background:var(--red-bg)!important}
+.bulk-warn{font-size:11px;color:var(--red);margin-top:4px}
+
+/* ── COMPACT LEAD ENTRY TABLE ────────────────────────────────────── */
+.entry-table th{padding:8px 6px;font-size:10px}
+.entry-table td{padding:3px 4px;border-bottom:1px solid var(--border)}
+.entry-table td input,.entry-table td select{
+  padding:6px 7px;font-size:11px;border-radius:5px;background:var(--surface2);
+  border:1px solid var(--border);width:100%;font-family:inherit;color:var(--text);outline:none}
+.entry-table td input:focus,.entry-table td select:focus{border-color:var(--blue);background:#fff}
+.entry-table td select.qual-sel{text-align:center;font-weight:700}
+.entry-table td select.qual-sel option[value="hot"]  {color:var(--orange)}
+.entry-table td select.qual-sel option[value="warm"] {color:var(--yellow)}
+.entry-table td select.qual-sel option[value="cold"] {color:#64748b}
+.row-del{background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:16px;padding:4px 6px;border-radius:4px;line-height:1}
+.row-del:hover{color:var(--red);background:var(--red-bg)}
+.add-row-btn{font-family:inherit;font-size:12px;padding:7px 16px;border:2px dashed var(--border);
+  border-radius:var(--rs);background:#fff;color:var(--text-mid);cursor:pointer;font-weight:600;
+  transition:all .15s;margin-top:8px;display:inline-flex;align-items:center;gap:6px}
+.add-row-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+
+/* ── CAMPAIGN MANAGER ────────────────────────────────────────────── */
+.camp-status-toggle{font-family:inherit;font-size:10px;padding:3px 10px;border-radius:20px;
+  cursor:pointer;border:1px solid;font-weight:700;transition:all .15s}
+.camp-status-toggle.active{background:var(--green-bg);color:var(--green);border-color:var(--green-border)}
+.camp-status-toggle.inactive{background:var(--surface2);color:var(--text-dim);border-color:var(--border)}
+
+/* ── FOLLOW-UP MODAL ─────────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-box{background:#fff;border-radius:14px;padding:28px;width:100%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,.2);position:relative;max-height:90vh;overflow-y:auto}
+.modal-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-dim);line-height:1;padding:2px 6px;border-radius:4px}
+.modal-close:hover{color:var(--red);background:var(--red-bg)}
+/* ── FOLLOW-UP DOTS ──────────────────────────────────────────────── */
+.fu-bar{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.fu-dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--border);background:#fff;flex-shrink:0;display:inline-block}
+.fu-dot.done{background:var(--green);border-color:var(--green)}
+.fu-dot.pending{background:var(--surface3);border-color:var(--border-h)}
+.status-badge{font-size:10px;padding:3px 9px;border-radius:20px;font-weight:700;border:1px solid;display:inline-block}
+.status-overdue{background:var(--red-bg);color:var(--red);border-color:var(--red-border)}
+.status-due{background:var(--orange-bg);color:var(--orange);border-color:var(--orange-border)}
+.status-ontrack{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-border)}
+.status-done{background:var(--green-bg);color:var(--green);border-color:var(--green-border)}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ─────────────────────────────────────────────────────── -->
+<div id="loginScreen" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <img class="login-logo-mark" src="mm-logo-web.png" alt="Media Matrix logo">
+      <div class="login-title">Sales Dashboard</div>
+      <div class="login-sub">Media Matrix · Database & Leads</div>
+    </div>
+    <div class="lf">
+      <label class="ll">Name</label>
+      <input class="li" id="loginName" type="text" placeholder="Your name" autocomplete="off">
+    </div>
+    <div class="lf">
+      <label class="ll">Access Code</label>
+      <input class="li" id="loginCode" type="password" placeholder="Enter access code" autocomplete="off">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Enter Dashboard →</button>
+    <div class="login-err" id="loginErr">Invalid access code. Please try again.</div>
+  </div>
+</div>
+
+<!-- ── APP ───────────────────────────────────────────────────────── -->
+<div id="app" class="app hidden">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <img class="sb-mark" src="mm-logo-web.png" alt="Media Matrix logo">
+    </div>
+    <nav class="sb-nav" id="sideNav"></nav>
+    <div class="sb-footer">
+      <div class="user-pill">
+        <div class="u-avatar" id="uAvatar">?</div>
+        <div class="u-info">
+          <div class="u-name" id="uName">—</div>
+          <div class="u-role" id="uRole">—</div>
+        </div>
+        <button class="logout-btn" onclick="doLogout()" title="Logout">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="tb-title" id="topTitle">Dashboard</div>
+        <div class="tb-sub" id="topSub">Media Matrix Sales & Leads</div>
+      </div>
+      <div class="tb-actions" id="topActions"></div>
+    </div>
+    <div class="content-area" id="contentArea"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ================================================================
+// MEDIA MATRIX — Sales & Database Dashboard (DRAFT v1)
+// Replace SCRIPT_URL with your deployed Apps Script Web App URL
+// ================================================================
+
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbySJD9A0vtDf_U_tXg5v7o-foVD3tIl5G5YrfxL5KNgBy9hZYofqW6UHfhmbUdTVb29/exec';
+const ADMIN_CODE = 'AurelDavid';   // Change before production
+const OWNER_CODE = 'MMOWNER2024';   // Change before production
+const FOLLOWUP_REQUIRED = { hot:5, warm:4, cold:2 };
+const MOCK_STORAGE_KEY = 'mmSalesDashboardDraftData';
+
+// ── STATE ────────────────────────────────────────────────────────
+const STATE = {
+  user: null,
+  role: null,
+  leads: [],           // All leads (from API or mock)
+  currentView: null,
+  currentPeriodKey: getPeriodKey(new Date()),
+  currentMonth: getMonthKey(new Date()),
+  currentInvoiceMonth: getMonthKey(new Date()),
+  invoiceStatusFilter: '',
+  invoicePrivacyMode: false,
+  inputPeriodKey: getPeriodKey(new Date()),  // Period selected in Input Leads view
+  followups: {},       // { leadId: [{seq, date, result, note}, ...] }
+  invoices: [],        // Saved invoice records
+  useMockData: false,  // Connected to Apps Script / Google Sheets
+};
+
+// ── MOCK DATA ────────────────────────────────────────────────────
+// Replace with real API calls once Apps Script is deployed
+const MOCK_LEADS = [
+  // Period 2026-04-P1 (Apr 1-10)
+  { leadId:'L001', name:'Budi Santoso',    ig:'@budi.santoso',  industry:'F&B',      contactDate:'2026-04-02', qualification:'hot',  campaign:'META - Resto Ceria',    phone:'081234561001', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  { leadId:'L002', name:'Sari Dewi',       ig:'@saridewi.id',   industry:'Skincare',  contactDate:'2026-04-03', qualification:'warm', campaign:'META - GlowUp Studio',  phone:'081234561002', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  { leadId:'L003', name:'Reza Pratama',    ig:'@rezapratama',   industry:'Fashion',   contactDate:'2026-04-04', qualification:'cold', campaign:'META - Brand X',         phone:'081234561003', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  { leadId:'L004', name:'Nia Kurniawan',   ig:'@niakurniawan',  industry:'Property',  contactDate:'2026-04-05', qualification:'hot',  campaign:'META - Properti Jaya',   phone:'081234561004', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  { leadId:'L005', name:'Hendra Wijaya',   ig:'@hendraw',       industry:'Education', contactDate:'2026-04-06', qualification:'warm', campaign:'META - EduKu',           phone:'081234561005', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  { leadId:'L006', name:'Lina Susanto',    ig:'@linasusanto',   industry:'F&B',       contactDate:'2026-04-07', qualification:'warm', campaign:'META - Resto Ceria',     phone:'081234561006', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  { leadId:'L007', name:'Doni Arief',      ig:'@doniarief',     industry:'Skincare',  contactDate:'2026-04-08', qualification:'hot',  campaign:'META - GlowUp Studio',   phone:'081234561007', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  { leadId:'L008', name:'Maya Putri',      ig:'@mayaputri',     industry:'Fashion',   contactDate:'2026-04-09', qualification:'cold', campaign:'META - Brand X',          phone:'081234561008', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  { leadId:'L009', name:'Fajar Nugroho',   ig:'@fajarnugroho',  industry:'F&B',       contactDate:'2026-04-10', qualification:'warm', campaign:'META - Resto Ceria',     phone:'081234561009', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  { leadId:'L010', name:'Rina Amelia',     ig:'@rinaamelia',    industry:'Property',  contactDate:'2026-04-10', qualification:'cold', campaign:'META - Properti Jaya',   phone:'081234561010', periodKey:'2026-04-P1', enteredBy:'Admin' },
+  // Period 2026-04-P2 (Apr 11-20)
+  { leadId:'L011', name:'Agus Setiawan',   ig:'@agussetia',     industry:'Skincare',  contactDate:'2026-04-11', qualification:'hot',  campaign:'META - GlowUp Studio',  phone:'081234561011', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L012', name:'Yuni Lestari',    ig:'@yunilestari',   industry:'F&B',       contactDate:'2026-04-12', qualification:'warm', campaign:'META - Resto Ceria',    phone:'081234561012', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L013', name:'Bagas Prasetyo',  ig:'@bagasp',        industry:'Fashion',   contactDate:'2026-04-13', qualification:'hot',  campaign:'META - Brand X',         phone:'081234561013', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L014', name:'Dewi Rahayu',     ig:'@dewirah',       industry:'Education', contactDate:'2026-04-14', qualification:'warm', campaign:'META - EduKu',           phone:'081234561014', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L015', name:'Yoga Saputra',    ig:'@yogasaputra',   industry:'Property',  contactDate:'2026-04-15', qualification:'cold', campaign:'META - Properti Jaya',   phone:'081234561015', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L016', name:'Citra Anggraini', ig:'@citraang',      industry:'F&B',       contactDate:'2026-04-16', qualification:'warm', campaign:'META - Resto Ceria',     phone:'081234561016', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L017', name:'Tegar Handoko',   ig:'@tegarh',        industry:'Skincare',  contactDate:'2026-04-17', qualification:'hot',  campaign:'META - GlowUp Studio',   phone:'081234561017', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L018', name:'Nanda Fitri',     ig:'@nandafitri',    industry:'Fashion',   contactDate:'2026-04-18', qualification:'cold', campaign:'META - Brand X',          phone:'081234561018', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L019', name:'Eko Purnomo',     ig:'@ekopurnomo',    industry:'Education', contactDate:'2026-04-19', qualification:'warm', campaign:'META - EduKu',           phone:'081234561019', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L020', name:'Hana Kusuma',     ig:'@hanakusuma',    industry:'Property',  contactDate:'2026-04-20', qualification:'hot',  campaign:'META - Properti Jaya',   phone:'081234561020', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  { leadId:'L021', name:'Rizky Maulana',   ig:'@rizkymaulana',  industry:'F&B',       contactDate:'2026-04-20', qualification:'cold', campaign:'META - Resto Ceria',     phone:'081234561021', periodKey:'2026-04-P2', enteredBy:'Admin' },
+  // Period 2026-04-P3 (Apr 21+) — current
+  { leadId:'L022', name:'Sinta Permata',   ig:'@sintapermata',  industry:'Skincare',  contactDate:'2026-04-21', qualification:'hot',  campaign:'META - GlowUp Studio',  phone:'081234561022', periodKey:'2026-04-P3', enteredBy:'Admin' },
+  { leadId:'L023', name:'Dimas Arifin',    ig:'@dimasarifin',   industry:'Fashion',   contactDate:'2026-04-22', qualification:'warm', campaign:'META - Brand X',         phone:'081234561023', periodKey:'2026-04-P3', enteredBy:'Admin' },
+  { leadId:'L024', name:'Vina Oktavia',    ig:'@vinaoktavia',   industry:'Property',  contactDate:'2026-04-23', qualification:'warm', campaign:'META - Properti Jaya',   phone:'081234561024', periodKey:'2026-04-P3', enteredBy:'Admin' },
+  { leadId:'L025', name:'Gilang Prabowo',  ig:'@gilangprabowo', industry:'Education', contactDate:'2026-04-24', qualification:'cold', campaign:'META - EduKu',           phone:'081234561025', periodKey:'2026-04-P3', enteredBy:'Admin' },
+  { leadId:'L026', name:'Indah Permata',   ig:'@indahpermata',  industry:'F&B',       contactDate:'2026-04-25', qualification:'hot',  campaign:'META - Resto Ceria',     phone:'081234561026', periodKey:'2026-04-P3', enteredBy:'Admin' },
+  { leadId:'L027', name:'Wahyu Santoso',   ig:'@wahyusantoso',  industry:'Skincare',  contactDate:'2026-04-26', qualification:'warm', campaign:'META - GlowUp Studio',   phone:'081234561027', periodKey:'2026-04-P3', enteredBy:'Admin' },
+  { leadId:'L028', name:'Putri Handayani', ig:'@putrihandayani',industry:'Fashion',   contactDate:'2026-04-27', qualification:'hot',  campaign:'META - Brand X',         phone:'081234561028', periodKey:'2026-04-P3', enteredBy:'Admin' },
+];
+
+// Previous month mock (March 2026)
+const MOCK_MARCH = [
+  { leadId:'M001', name:'Ahmad Fauzi',     ig:'@ahmadfauzi',    industry:'F&B',      contactDate:'2026-03-05', qualification:'hot',  campaign:'META - Resto Ceria',    phone:'081234562001', periodKey:'2026-03-P1', enteredBy:'Admin' },
+  { leadId:'M002', name:'Dita Purnama',    ig:'@ditapurnama',   industry:'Skincare', contactDate:'2026-03-06', qualification:'warm', campaign:'META - GlowUp Studio',  phone:'081234562002', periodKey:'2026-03-P1', enteredBy:'Admin' },
+  { leadId:'M003', name:'Krisna Wijaya',   ig:'@krisnaw',       industry:'Fashion',  contactDate:'2026-03-07', qualification:'cold', campaign:'META - Brand X',         phone:'081234562003', periodKey:'2026-03-P1', enteredBy:'Admin' },
+  { leadId:'M004', name:'Lyra Sanjaya',    ig:'@lyrasanjaya',   industry:'Property', contactDate:'2026-03-12', qualification:'hot',  campaign:'META - Properti Jaya',   phone:'081234562004', periodKey:'2026-03-P2', enteredBy:'Admin' },
+  { leadId:'M005', name:'Mirza Hakim',     ig:'@mirzahakim',    industry:'F&B',      contactDate:'2026-03-14', qualification:'warm', campaign:'META - Resto Ceria',     phone:'081234562005', periodKey:'2026-03-P2', enteredBy:'Admin' },
+  { leadId:'M006', name:'Nisa Rahmawati',  ig:'@nisarahma',     industry:'Education',contactDate:'2026-03-16', qualification:'cold', campaign:'META - EduKu',           phone:'081234562006', periodKey:'2026-03-P2', enteredBy:'Admin' },
+  { leadId:'M007', name:'Oscar Pratama',   ig:'@oscarpratama',  industry:'Skincare', contactDate:'2026-03-22', qualification:'hot',  campaign:'META - GlowUp Studio',   phone:'081234562007', periodKey:'2026-03-P3', enteredBy:'Admin' },
+  { leadId:'M008', name:'Pita Anggraini',  ig:'@pitaang',       industry:'F&B',      contactDate:'2026-03-24', qualification:'warm', campaign:'META - Resto Ceria',     phone:'081234562008', periodKey:'2026-03-P3', enteredBy:'Admin' },
+  { leadId:'M009', name:'Qori Hendra',     ig:'@qorih',         industry:'Fashion',  contactDate:'2026-03-26', qualification:'cold', campaign:'META - Brand X',          phone:'081234562009', periodKey:'2026-03-P3', enteredBy:'Admin' },
+  { leadId:'M010', name:'Rafi Gunawan',    ig:'@rafigunawan',   industry:'Property', contactDate:'2026-03-28', qualification:'warm', campaign:'META - Properti Jaya',   phone:'081234562010', periodKey:'2026-03-P3', enteredBy:'Admin' },
+  { leadId:'M011', name:'Sari Wulandari',  ig:'@sariwulandari', industry:'Skincare', contactDate:'2026-03-29', qualification:'hot',  campaign:'META - GlowUp Studio',   phone:'081234562011', periodKey:'2026-03-P3', enteredBy:'Admin' },
+  { leadId:'M012', name:'Teguh Santoso',   ig:'@teguhsantoso',  industry:'F&B',      contactDate:'2026-03-30', qualification:'cold', campaign:'META - Resto Ceria',     phone:'081234562012', periodKey:'2026-03-P3', enteredBy:'Admin' },
+];
+
+// ── CAMPAIGNS (managed by owner) ─────────────────────────────────
+const MOCK_CAMPAIGNS = [
+  { id:'c1', name:'META - Resto Ceria',    status:'active' },
+  { id:'c2', name:'META - GlowUp Studio',  status:'active' },
+  { id:'c3', name:'META - Brand X',        status:'active' },
+  { id:'c4', name:'META - Properti Jaya',  status:'active' },
+  { id:'c5', name:'META - EduKu',          status:'active' },
+  { id:'c6', name:'Organic / Referral',    status:'active' },
+  { id:'c7', name:'META - Old Campaign Q1',status:'inactive' },
+];
+STATE.campaigns = [...MOCK_CAMPAIGNS];
+STATE.leadRows   = [];   // batch rows being entered
+
+// ── PERIOD UTILITIES ─────────────────────────────────────────────
+function getPeriodKey(date) {
+  const d = new Date(date || Date.now());
+  const day = d.getDate();
+  const p = day <= 10 ? 1 : day <= 20 ? 2 : 3;
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-P${p}`;
+}
+
+function getMonthKey(date) {
+  const d = new Date(date || Date.now());
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+
+function formatPeriodLabel(key) {
+  const m = key.match(/^(\d{4})-(\d{2})-P([123])$/);
+  if (!m) return key;
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const year = parseInt(m[1]), month = parseInt(m[2]), period = parseInt(m[3]);
+  const lastDay = new Date(year, month, 0).getDate();
+  const ranges = [[1,10],[11,20],[21,lastDay]];
+  const [s,e] = ranges[period-1];
+  return `${s}–${e} ${MONTHS[month-1]} ${year}`;
+}
+
+function periodStartDate(key) {
+  const m = key ? key.match(/^(\d{4})-(\d{2})-P([123])$/) : null;
+  if (!m) return new Date().toISOString().split('T')[0];
+  const day = parseInt(m[3])===1 ? 1 : parseInt(m[3])===2 ? 11 : 21;
+  return `${m[1]}-${m[2]}-${String(day).padStart(2,'0')}`;
+}
+
+function formatMonthLabel(key) {
+  const m = key.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return key;
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return `${MONTHS[parseInt(m[2])-1]} ${m[1]}`;
+}
+
+function prevPeriodKey(key) {
+  const m = key.match(/^(\d{4})-(\d{2})-P([123])$/);
+  if (!m) return key;
+  let [,y,mo,p] = m;
+  y = parseInt(y); mo = parseInt(mo); p = parseInt(p);
+  if (p > 1) return `${y}-${String(mo).padStart(2,'0')}-P${p-1}`;
+  mo--; if (mo < 1) { mo = 12; y--; }
+  return `${y}-${String(mo).padStart(2,'0')}-P3`;
+}
+
+function nextPeriodKey(key) {
+  const m = key.match(/^(\d{4})-(\d{2})-P([123])$/);
+  if (!m) return key;
+  let [,y,mo,p] = m;
+  y = parseInt(y); mo = parseInt(mo); p = parseInt(p);
+  if (p < 3) return `${y}-${String(mo).padStart(2,'0')}-P${p+1}`;
+  mo++; if (mo > 12) { mo = 1; y++; }
+  return `${y}-${String(mo).padStart(2,'0')}-P1`;
+}
+
+function prevMonthKey(key) {
+  const m = key.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return key;
+  let y = parseInt(m[1]), mo = parseInt(m[2]);
+  mo--; if (mo < 1) { mo = 12; y--; }
+  return `${y}-${String(mo).padStart(2,'0')}`;
+}
+
+function nextMonthKey(key) {
+  const m = key.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return key;
+  let y = parseInt(m[1]), mo = parseInt(m[2]);
+  mo++; if (mo > 12) { mo = 1; y++; }
+  return `${y}-${String(mo).padStart(2,'0')}`;
+}
+
+// ── LEAD STATS HELPER ────────────────────────────────────────────
+function getStats(leads) {
+  const total = leads.length;
+  const hot   = leads.filter(l => l.qualification === 'hot').length;
+  const warm  = leads.filter(l => l.qualification === 'warm').length;
+  const cold  = leads.filter(l => l.qualification === 'cold').length;
+  const hotPct  = total ? Math.round(hot/total*100) : 0;
+  const warmPct = total ? Math.round(warm/total*100) : 0;
+  const coldPct = total ? Math.round(cold/total*100) : 0;
+  // Campaign breakdown
+  const campMap = {};
+  leads.forEach(l => { campMap[l.campaign] = (campMap[l.campaign]||0)+1; });
+  const campaigns = Object.entries(campMap).sort((a,b)=>b[1]-a[1]).map(([name,count])=>({name,count,pct:total?Math.round(count/total*100):0}));
+  // Industry breakdown
+  const indMap = {};
+  leads.forEach(l => { indMap[l.industry] = (indMap[l.industry]||0)+1; });
+  const industries = Object.entries(indMap).sort((a,b)=>b[1]-a[1]).map(([name,count])=>({name,count,pct:total?Math.round(count/total*100):0}));
+  return { total, hot, warm, cold, hotPct, warmPct, coldPct, campaigns, industries };
+}
+
+function getLeadsForPeriod(key) {
+  return STATE.leads.filter(l => l.periodKey === key);
+}
+
+function getLeadsForMonth(monthKey) {
+  return STATE.leads.filter(l => l.periodKey && l.periodKey.startsWith(monthKey));
+}
+
+// ── API (STUB — replace with real fetch calls) ───────────────────
+async function apiGet(action, params = {}) {
+  if (STATE.useMockData) return null; // Use mock data path
+  const url = new URL(SCRIPT_URL);
+  url.searchParams.set('action', action);
+  Object.entries(params).forEach(([k,v]) => url.searchParams.set(k, v));
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  const res = await fetch(url, { signal: ctrl.signal });
+  clearTimeout(timer);
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch(e) {
+    throw new Error('Apps Script did not return JSON. Check deployment access: set Web App access to Anyone.');
+  }
+}
+
+async function apiPost(body) {
+  if (STATE.useMockData) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  const res = await fetch(SCRIPT_URL, { method:'POST', body: JSON.stringify(body), signal: ctrl.signal });
+  clearTimeout(timer);
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch(e) {
+    throw new Error('Apps Script did not return JSON. Check deployment access: set Web App access to Anyone.');
+  }
+}
+
+function loadMockStorage() {
+  try {
+    return JSON.parse(localStorage.getItem(MOCK_STORAGE_KEY) || 'null');
+  } catch(e) {
+    console.warn('Could not read saved draft data:', e);
+    return null;
+  }
+}
+
+function saveMockStorage() {
+  if (!STATE.useMockData) return;
+  try {
+    localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify({
+      leads: STATE.leads,
+      followups: STATE.followups,
+      invoices: STATE.invoices,
+      campaigns: STATE.campaigns
+    }));
+  } catch(e) {
+    console.warn('Could not save draft data:', e);
+  }
+}
+
+async function loadLeads() {
+  if (STATE.useMockData) {
+    const saved = loadMockStorage();
+    STATE.leads = saved?.leads || [...MOCK_LEADS, ...MOCK_MARCH];
+    STATE.followups = saved?.followups || {};
+    STATE.invoices = saved?.invoices || [];
+    if (saved?.campaigns) STATE.campaigns = saved.campaigns;
+    return;
+  }
+  const res = await apiGet('getAppData');
+  if (res?.leads) STATE.leads = res.leads;
+  if (res?.campaigns) STATE.campaigns = res.campaigns;
+  if (res?.followups) STATE.followups = res.followups;
+  if (res?.invoices) STATE.invoices = res.invoices;
+}
+
+// ── AUTH ──────────────────────────────────────────────────────────
+function doLogin() {
+  const name = document.getElementById('loginName').value.trim();
+  const code = document.getElementById('loginCode').value.trim();
+  if (!name) { showErr('Please enter your name.'); return; }
+  if (!code)  { showErr('Please enter your access code.'); return; }
+  let role = null;
+  if (code === ADMIN_CODE) role = 'admin';
+  else if (code === OWNER_CODE) role = 'owner';
+  else { showErr('Invalid access code.'); return; }
+  STATE.role = role;
+  STATE.user = { name, role };
+  document.getElementById('loginErr').style.display = 'none';
+  initApp();
+}
+
+function showErr(msg) {
+  const el = document.getElementById('loginErr');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function doLogout() {
+  STATE.user = null;
+  STATE.role = null;
+  STATE.leads = [];
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('loginCode').value = '';
+}
+
+// ── APP INIT ──────────────────────────────────────────────────────
+async function initApp() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('uName').textContent = STATE.user.name;
+  document.getElementById('uRole').textContent = STATE.user.role === 'owner' ? 'Owner' : 'Admin';
+  document.getElementById('uAvatar').textContent = STATE.user.name.charAt(0).toUpperCase();
+  buildSideNav();
+  document.getElementById('topTitle').textContent = 'Loading Dashboard';
+  document.getElementById('topSub').textContent = 'Connecting to Google Sheets';
+  document.getElementById('topActions').innerHTML = '';
+  document.getElementById('contentArea').innerHTML = `
+    <div class="card">
+      <div class="card-body" style="padding:26px">
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--text);margin-bottom:8px">Connecting...</div>
+        <div style="font-size:13px;color:var(--text-mid);line-height:1.6">Loading synced data from Google Sheets. If this takes too long, the dashboard will show the connection fix.</div>
+      </div>
+    </div>`;
+  try {
+    await loadLeads();
+  } catch(e) {
+    console.error(e);
+    document.getElementById('topTitle').textContent = 'Connection Error';
+    document.getElementById('topSub').textContent = 'Google Sheets sync could not load';
+    document.getElementById('topActions').innerHTML = '<button id="refreshBtn" class="btn btn-ghost btn-sm" onclick="refreshDashboard()">⟳ Retry</button>';
+    document.getElementById('contentArea').innerHTML = `
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">⚠️ Apps Script Access Needed</div></div>
+        <div class="card-body">
+          <div class="note-box" style="background:var(--red-bg);border-color:var(--red-border);color:var(--red);margin-bottom:12px">
+            The dashboard is connected to Apps Script, but the deployed Web App is returning an access-denied page instead of data.
+          </div>
+          <div style="font-size:13px;color:var(--text-mid);line-height:1.7">
+            In Apps Script, deploy the Web App with <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, then refresh this dashboard.
+            <br><br>
+            Error detail: <code>${escapeHtml(e.message || e)}</code>
+          </div>
+        </div>
+      </div>`;
+    toast('Apps Script access denied. Update deployment access.', 'err');
+    return;
+  }
+  const firstView = STATE.role === 'owner' ? 'summary10' : 'inputLead';
+  navigate(firstView);
+}
+
+async function refreshDashboard() {
+  const btn = document.getElementById('refreshBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⟳ Refreshing...';
+  }
+  try {
+    await loadLeads();
+    if (STATE.currentView) navigate(STATE.currentView);
+    toast('Dashboard refreshed.', 'ok');
+  } catch(e) {
+    console.error(e);
+    toast('Could not refresh data.', 'err');
+  } finally {
+    const nextBtn = document.getElementById('refreshBtn');
+    if (nextBtn) {
+      nextBtn.disabled = false;
+      nextBtn.textContent = '⟳ Refresh';
+    }
+  }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────
+const NAV_OWNER = [
+  { section: 'Analytics' },
+  { id:'summary10',    icon:'📈', label:'10-Day Summary' },
+  { id:'compare10',    icon:'🔄', label:'10-Day Comparison' },
+  { id:'summaryMonth', icon:'📆', label:'Monthly Summary' },
+  { id:'compareMonth', icon:'📅', label:'Monthly Comparison' },
+  { section: 'Data' },
+  { id:'inputLead',    icon:'📥', label:'Input Leads' },
+  { id:'database',     icon:'📋', label:'Leads Database' },
+  { id:'followups',    icon:'📞', label:'Follow-ups' },
+  { id:'exportData',   icon:'📤', label:'Export to Sheets' },
+  { section: 'Auto Invoicing' },
+  { id:'autoInvoicing', icon:'🧾', label:'Invoices' },
+  { section: 'Settings' },
+  { id:'manageCampaigns', icon:'🚀', label:'Campaigns' },
+];
+
+const NAV_ADMIN = [
+  { section: 'Data Entry' },
+  { id:'inputLead',   icon:'📥', label:'Input Leads' },
+  { id:'database',    icon:'📋', label:'Leads Database' },
+  { id:'followups',   icon:'📞', label:'Follow-ups' },
+  { id:'exportData',  icon:'📤', label:'Export to Sheets' },
+];
+
+function buildSideNav() {
+  const nav = STATE.role === 'owner' ? NAV_OWNER : NAV_ADMIN;
+  const el = document.getElementById('sideNav');
+  el.innerHTML = nav.map(n => {
+    if (n.section) return `<div class="nav-section">${n.section}</div>`;
+    return `<div class="nav-item" id="nav-${n.id}" onclick="navigate('${n.id}')"><span class="nav-icon">${n.icon}</span>${n.label}</div>`;
+  }).join('');
+}
+
+const VIEW_TITLES = {
+  inputLead:       ['📥 Input Leads',        'Quick batch entry — add multiple leads at once'],
+  database:        ['📋 Leads Database',      'All leads across all periods'],
+  followups:       ['📞 Follow-ups',          'Track and log follow-up progress for all leads'],
+  exportData:      ['📤 Export to Sheets',    'Export leads data to Google Sheets'],
+  summary10:       ['📈 10-Day Summary',      'Stats for a specific 10-day period'],
+  compare10:       ['🔄 10-Day Comparison',   'Compare current vs previous 10-day period'],
+  summaryMonth:    ['📆 Monthly Summary',     'Aggregated stats for a full month'],
+  compareMonth:    ['📅 Monthly Comparison',  'Compare current vs previous month'],
+  autoInvoicing:   ['🧾 Auto Invoicing',      'Store client invoices and generate PDFs'],
+  manageCampaigns: ['🚀 Campaigns',           'Manage campaign list — set active or inactive'],
+};
+
+function navigate(viewId) {
+  STATE.currentView = viewId;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const activeNav = document.getElementById('nav-' + viewId);
+  if (activeNav) activeNav.classList.add('active');
+  const [title, sub] = VIEW_TITLES[viewId] || ['Dashboard',''];
+  document.getElementById('topTitle').textContent = title;
+  document.getElementById('topSub').textContent = sub;
+  document.getElementById('topActions').innerHTML = '<button id="refreshBtn" class="btn btn-ghost btn-sm" onclick="refreshDashboard()" title="Refresh current data">⟳ Refresh</button>';
+  const area = document.getElementById('contentArea');
+  const renders = { inputLead, database, followups, exportData, summary10, compare10, summaryMonth, compareMonth, autoInvoicing, manageCampaigns };
+  if (renders[viewId]) renders[viewId](area);
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── QUAL BADGE ────────────────────────────────────────────────────
+function qualBadge(q) {
+  if (q === 'hot')  return `<span class="badge badge-hot">🔥 Hot</span>`;
+  if (q === 'warm') return `<span class="badge badge-warm">☀️ Warm</span>`;
+  return `<span class="badge badge-cold">❄️ Cold</span>`;
+}
+
+// ── STAT BLOCK HELPER ─────────────────────────────────────────────
+function statBlock(stats) {
+  return `
+    <div class="stat-row">
+      <div class="stat total">
+        <div class="stat-label">Total Leads</div>
+        <div class="stat-value">${stats.total}</div>
+        <div class="stat-sub">All qualifications</div>
+      </div>
+      <div class="stat hot">
+        <div class="stat-label">🔥 Hot — Meetings</div>
+        <div class="stat-value">${stats.hot}</div>
+        <div class="stat-pct" style="color:var(--orange)">${stats.hotPct}% of total</div>
+      </div>
+      <div class="stat warm">
+        <div class="stat-label">☀️ Warm — Interested</div>
+        <div class="stat-value">${stats.warm}</div>
+        <div class="stat-pct" style="color:var(--yellow)">${stats.warmPct}% of total</div>
+      </div>
+      <div class="stat cold">
+        <div class="stat-label">❄️ Cold — No Response</div>
+        <div class="stat-value">${stats.cold}</div>
+        <div class="stat-pct" style="color:#64748b">${stats.coldPct}% of total</div>
+      </div>
+    </div>`;
+}
+
+function barBlock(stats) {
+  return `
+    <div class="bar-wrap">
+      <span class="bar-label" style="color:var(--orange)">🔥 Hot</span>
+      <div class="bar-track"><div class="bar-fill hot" style="width:${stats.hotPct}%"></div></div>
+      <span class="bar-pct" style="color:var(--orange)">${stats.hotPct}%</span>
+      <span class="bar-count">(${stats.hot})</span>
+    </div>
+    <div class="bar-wrap">
+      <span class="bar-label" style="color:var(--yellow)">☀️ Warm</span>
+      <div class="bar-track"><div class="bar-fill warm" style="width:${stats.warmPct}%"></div></div>
+      <span class="bar-pct" style="color:var(--yellow)">${stats.warmPct}%</span>
+      <span class="bar-count">(${stats.warm})</span>
+    </div>
+    <div class="bar-wrap">
+      <span class="bar-label" style="color:#64748b">❄️ Cold</span>
+      <div class="bar-track"><div class="bar-fill cold" style="width:${stats.coldPct}%"></div></div>
+      <span class="bar-pct" style="color:#64748b">${stats.coldPct}%</span>
+      <span class="bar-count">(${stats.cold})</span>
+    </div>`;
+}
+
+function campaignBlock(campaigns, title = 'Campaign Performance') {
+  if (!campaigns.length) return '<div class="empty"><div class="empty-icon">📊</div><div>No campaigns yet</div></div>';
+  const maxCount = Math.max(...campaigns.map(c=>c.count), 1);
+  return `
+    <div class="sl">${title}</div>
+    ${campaigns.map(c => `
+      <div class="camp-row">
+        <div class="camp-name">${c.name}</div>
+        <div class="camp-leads">${c.count} leads</div>
+        <div class="camp-bar"><div class="camp-bar-fill" style="width:${Math.round(c.count/maxCount*100)}%"></div></div>
+        <div class="camp-pct">${c.pct}%</div>
+      </div>`).join('')}`;
+}
+
+// ── VIEW: INPUT LEADS — compact multi-row + CSV ───────────────────
+function inputLead(area) {
+  if (!STATE.leadRows.length) STATE.leadRows = [newLeadRow()];
+  const ipk = STATE.inputPeriodKey;
+  const existingCount = STATE.leads.filter(l=>l.periodKey===ipk).length;
+  area.innerHTML = `
+    <div class="sbar">
+      <span class="sdot ${STATE.useMockData ? 'mock' : 'ok'}"></span>
+      <span>${STATE.useMockData ? 'Draft mode' : 'Connected to Google Sheets'}</span>
+    </div>
+    <div class="period-nav" style="margin-bottom:14px">
+      <button class="pnav-btn" onclick="navInputPeriod('${prevPeriodKey(ipk)}')">← Prev</button>
+      <div class="pnav-label">📅 ${formatPeriodLabel(ipk)}</div>
+      <button class="pnav-btn" onclick="navInputPeriod('${nextPeriodKey(ipk)}')">Next →</button>
+      ${existingCount>0 ? `<span class="badge badge-blue" style="margin-left:8px">${existingCount} existing lead${existingCount!==1?'s':''} this period</span>` : ''}
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-quick" onclick="switchInputTab('quick')">✏️ Quick Entry</button>
+      <button class="tab-btn" id="tab-csv" onclick="switchInputTab('csv')">📂 CSV Upload</button>
+    </div>
+
+    <!-- QUICK ENTRY TAB -->
+    <div class="tab-pane active" id="pane-quick">
+      <div class="note-box" style="margin-bottom:12px">
+        🔥 Hot = meeting confirmed &nbsp;·&nbsp; ☀️ Warm = interested &nbsp;·&nbsp; ❄️ Cold = no response.
+        Add as many rows as you need, then hit <strong>Save All</strong> once.
+      </div>
+      <datalist id="industryList">
+        <option>F&B</option><option>Skincare</option><option>Fashion</option>
+        <option>Property</option><option>Education</option><option>Health & Wellness</option>
+        <option>Retail</option><option>Services</option>
+      </datalist>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📥 Lead Batch Entry</div>
+          <span id="rowCountBadge" class="badge badge-blue">1 row</span>
+        </div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse" class="entry-table">
+            <thead><tr style="background:var(--surface2)">
+              <th style="min-width:150px">Name *</th>
+              <th style="min-width:120px">Instagram *</th>
+              <th style="min-width:125px">Phone *</th>
+              <th style="min-width:130px">Contact Date *</th>
+              <th style="min-width:140px">Industry *</th>
+              <th style="min-width:185px">Campaign *</th>
+              <th style="min-width:105px">Qual *</th>
+              <th style="width:36px"></th>
+            </tr></thead>
+            <tbody id="leadRowsBody"></tbody>
+          </table>
+        </div>
+        <div style="padding:10px 14px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border)">
+          <button class="add-row-btn" onclick="addLeadRow()">＋ Add Row</button>
+          <button class="btn btn-primary" onclick="saveAllLeads()" style="margin-left:auto">
+            💾 Save All Leads
+          </button>
+          <button class="btn btn-ghost" onclick="clearAllRows()">🗑 Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CSV UPLOAD TAB -->
+    <div class="tab-pane" id="pane-csv">
+      <div class="note-box">
+        📋 Upload a CSV. <strong>Required columns:</strong> name, ig, phone, contactDate (YYYY-MM-DD), industry, campaign, qualification (hot/warm/cold).
+        <div style="margin-top:10px">
+          <button class="btn btn-ghost btn-sm" onclick="downloadCsvTemplate()">⬇️ Download Template</button>
+        </div>
+      </div>
+      <div class="bulk-drop" id="bulkDrop" onclick="document.getElementById('bulkFile').click()"
+        ondragover="event.preventDefault();this.classList.add('drag')"
+        ondragleave="this.classList.remove('drag')"
+        ondrop="handleFileDrop(event)">
+        <div class="bulk-drop-icon">📂</div>
+        <div class="bulk-drop-text">Click to choose a CSV file, or drag & drop here</div>
+        <div class="bulk-drop-sub">Accepts .csv files only</div>
+      </div>
+      <input type="file" id="bulkFile" accept=".csv" class="hidden" onchange="handleFileSelect(this)">
+      <div id="bulkPreview"></div>
+    </div>`;
+
+  renderLeadRows();
+}
+
+// ── TAB SWITCHER ─────────────────────────────────────────────────
+function switchInputTab(tab) {
+  ['quick','csv'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('pane-'+t).classList.toggle('active', t===tab);
+  });
+}
+
+// ── LEAD ROW HELPERS ──────────────────────────────────────────────
+function newLeadRow() {
+  return {
+    id: 'r' + Date.now() + Math.random().toString(36).slice(2,6),
+    name:'', ig:'', phone:'',
+    contactDate: periodStartDate(STATE.inputPeriodKey || getPeriodKey(new Date())),
+    industry:'', campaign:'', qualification:''
+  };
+}
+
+function navInputPeriod(key) {
+  STATE.inputPeriodKey = key;
+  STATE.leadRows = [newLeadRow()]; // Fresh row for the new period
+  inputLead(document.getElementById('contentArea'));
+}
+
+function activeCampaignOptions(selected) {
+  const active = STATE.campaigns.filter(c => c.status === 'active');
+  return `<option value="">— Campaign —</option>` +
+    active.map(c => `<option${selected===c.name?' selected':''}>${c.name}</option>`).join('');
+}
+
+function renderLeadRows() {
+  const tbody = document.getElementById('leadRowsBody');
+  if (!tbody) return;
+  tbody.innerHTML = STATE.leadRows.map(r => `
+    <tr id="tr_${r.id}">
+      <td><input value="${r.name}" placeholder="Full name" oninput="updateLeadRow('${r.id}','name',this.value)"></td>
+      <td><input value="${r.ig}" placeholder="@handle" oninput="updateLeadRow('${r.id}','ig',this.value)"></td>
+      <td><input value="${r.phone}" placeholder="08xx" type="tel" oninput="updateLeadRow('${r.id}','phone',this.value)"></td>
+      <td><input value="${r.contactDate}" type="date" oninput="updateLeadRow('${r.id}','contactDate',this.value)"></td>
+      <td><input value="${r.industry}" placeholder="Type industry" list="industryList" oninput="updateLeadRow('${r.id}','industry',this.value)"></td>
+      <td><select onchange="updateLeadRow('${r.id}','campaign',this.value)">${activeCampaignOptions(r.campaign)}</select></td>
+      <td><select class="qual-sel" onchange="updateLeadRow('${r.id}','qualification',this.value)" style="color:${r.qualification==='hot'?'var(--orange)':r.qualification==='warm'?'var(--yellow)':r.qualification==='cold'?'#64748b':'var(--text-dim)'}">
+        <option value="" ${!r.qualification?'selected':''}>— Qual —</option>
+        <option value="hot"  ${r.qualification==='hot' ?'selected':''}>🔥 Hot</option>
+        <option value="warm" ${r.qualification==='warm'?'selected':''}>☀️ Warm</option>
+        <option value="cold" ${r.qualification==='cold'?'selected':''}>❄️ Cold</option>
+      </select></td>
+      <td><button class="row-del" onclick="removeLeadRow('${r.id}')" title="Remove row">×</button></td>
+    </tr>`).join('');
+
+  const badge = document.getElementById('rowCountBadge');
+  if (badge) badge.textContent = STATE.leadRows.length + ' row' + (STATE.leadRows.length !== 1 ? 's' : '');
+}
+
+function addLeadRow() {
+  STATE.leadRows.push(newLeadRow());
+  renderLeadRows();
+  // Scroll new row into view
+  const tbody = document.getElementById('leadRowsBody');
+  if (tbody) tbody.lastElementChild?.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+function removeLeadRow(id) {
+  if (STATE.leadRows.length === 1) { STATE.leadRows = [newLeadRow()]; renderLeadRows(); return; }
+  STATE.leadRows = STATE.leadRows.filter(r => r.id !== id);
+  renderLeadRows();
+}
+
+function clearAllRows() {
+  STATE.leadRows = [newLeadRow()];
+  renderLeadRows();
+}
+
+function updateLeadRow(id, field, value) {
+  const row = STATE.leadRows.find(r => r.id === id);
+  if (row) row[field] = value;
+  // Update qual select color live
+  if (field === 'qualification') {
+    const sel = document.querySelector(`#tr_${id} .qual-sel`);
+    if (sel) sel.style.color = value==='hot'?'var(--orange)':value==='warm'?'var(--yellow)':value==='cold'?'#64748b':'var(--text-dim)';
+  }
+}
+
+function saveAllLeads() {
+  const errors = [];
+  const valid  = [];
+  STATE.leadRows.forEach((r, i) => {
+    if (!r.name||!r.ig||!r.phone||!r.contactDate||!r.industry||!r.campaign||!r.qualification) {
+      errors.push(`Row ${i+1}: missing fields`);
+    } else {
+      valid.push(r);
+    }
+  });
+  if (errors.length && valid.length === 0) { toast('All rows have missing fields. Please fill them in.','err'); return; }
+  if (errors.length) { toast(`${errors.length} row(s) skipped (missing fields) — saving ${valid.length} valid.`, 'err'); }
+
+  valid.forEach(r => {
+    const lead = {
+      leadId: 'L' + Date.now() + '_' + r.id,
+      name:r.name, ig:r.ig, phone:r.phone,
+      contactDate:r.contactDate, industry:r.industry,
+      campaign:r.campaign, qualification:r.qualification,
+      periodKey: getPeriodKey(new Date(r.contactDate)),
+      enteredBy: STATE.user.name,
+      enteredAt: new Date().toISOString(),
+    };
+    STATE.leads.push(lead);
+    if (!STATE.useMockData) apiPost({ action:'saveLead', lead, user:STATE.user });
+  });
+  saveMockStorage();
+
+  toast(`✅ ${valid.length} lead${valid.length>1?'s':''} saved!`, 'ok');
+  STATE.leadRows = [newLeadRow()];
+  renderLeadRows();
+}
+
+// ── BULK UPLOAD ───────────────────────────────────────────────────
+const CSV_COLS = ['name','ig','phone','contactDate','industry','campaign','qualification'];
+
+function downloadCsvTemplate() {
+  const header = CSV_COLS.join(',');
+  const example = 'Budi Santoso,@budi.santoso,081234567890,2026-04-01,F&B,META - Resto Ceria,hot';
+  const blob = new Blob([header + '\n' + example], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'leads_template.csv';
+  a.click();
+}
+
+function handleFileDrop(e) {
+  e.preventDefault();
+  document.getElementById('bulkDrop').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) parseCsvFile(file);
+}
+function handleFileSelect(input) {
+  if (input.files[0]) parseCsvFile(input.files[0]);
+}
+
+function parseCsvFile(file) {
+  if (!file.name.endsWith('.csv')) { toast('Please upload a .csv file', 'err'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const rows = parseCsv(e.target.result);
+    renderBulkPreview(rows);
+  };
+  reader.readAsText(file);
+}
+
+function parseCsv(text) {
+  const lines = text.trim().split('\n').map(l => l.trim()).filter(Boolean);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/[^a-z]/g,''));
+  return lines.slice(1).map((line, i) => {
+    const vals = line.split(',').map(v => v.trim().replace(/^"|"$/g,''));
+    const row = {};
+    headers.forEach((h, idx) => { row[h] = vals[idx] || ''; });
+    // Map to expected fields
+    const qual = (row.qualification||'').toLowerCase();
+    const valid = CSV_COLS.every(c => (row[c]||'').trim() !== '') && ['hot','warm','cold'].includes(qual);
+    return {
+      _idx: i + 2,
+      name:          row.name || '',
+      ig:            row.ig || '',
+      phone:         row.phone || '',
+      contactDate:   row.contactdate || row.contactDate || '',
+      industry:      row.industry || '',
+      campaign:      row.campaign || '',
+      qualification: qual,
+      _valid: valid,
+      _err: !valid ? (
+        !row.name ? 'Missing name' :
+        !row.ig ? 'Missing IG' :
+        !row.phone ? 'Missing phone' :
+        !(row.contactdate||row.contactDate) ? 'Missing contactDate' :
+        !row.industry ? 'Missing industry' :
+        !row.campaign ? 'Missing campaign' :
+        !['hot','warm','cold'].includes(qual) ? `Invalid qualification "${qual}" (use hot/warm/cold)` : 'Unknown error'
+      ) : null,
+    };
+  });
+}
+
+function renderBulkPreview(rows) {
+  const el = document.getElementById('bulkPreview');
+  if (!el) return;
+  if (!rows.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><div>No valid rows found in CSV.</div></div>'; return; }
+  const valid = rows.filter(r => r._valid).length;
+  const invalid = rows.length - valid;
+  el.innerHTML = `
+    <div class="bulk-preview">
+      <div class="bulk-count">
+        <span>📋 ${rows.length} rows detected</span>
+        <span class="badge badge-blue">${valid} valid</span>
+        ${invalid ? `<span class="badge" style="background:var(--red-bg);color:var(--red);border-color:var(--red-border)">${invalid} errors</span>` : ''}
+      </div>
+      <div class="tw" style="margin-bottom:14px"><table>
+        <thead><tr><th>#</th><th>Name</th><th>IG</th><th>Phone</th><th>Date</th><th>Industry</th><th>Campaign</th><th>Qual</th><th>Status</th></tr></thead>
+        <tbody>${rows.map(r => `
+          <tr class="${r._valid ? '' : 'bulk-err-row'}">
+            <td style="color:var(--text-dim)">${r._idx}</td>
+            <td>${r.name||'—'}</td>
+            <td>${r.ig||'—'}</td>
+            <td>${r.phone||'—'}</td>
+            <td>${r.contactDate||'—'}</td>
+            <td>${r.industry||'—'}</td>
+            <td style="font-size:11px">${r.campaign||'—'}</td>
+            <td>${r._valid ? qualBadge(r.qualification) : '—'}</td>
+            <td>${r._valid ? '<span style="color:var(--green);font-weight:700">✓</span>' : `<span style="color:var(--red);font-size:10px" title="${r._err}">✕ ${r._err}</span>`}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>
+      ${invalid ? `<div class="bulk-warn">⚠️ ${invalid} row(s) have errors and will be skipped. Fix them in your CSV and re-upload if needed.</div>` : ''}
+      ${valid ? `<button class="btn btn-primary" style="margin-top:12px" onclick="submitBulk(${JSON.stringify(rows.filter(r=>r._valid))})">💾 Import ${valid} Lead${valid>1?'s':''}</button>` : ''}
+    </div>`;
+}
+
+function submitBulk(validRows) {
+  let count = 0;
+  validRows.forEach(r => {
+    const lead = {
+      leadId: 'L' + Date.now() + '_' + count,
+      name: r.name, ig: r.ig, phone: r.phone,
+      contactDate: r.contactDate,
+      industry: r.industry, campaign: r.campaign,
+      qualification: r.qualification,
+      periodKey: getPeriodKey(new Date(r.contactDate)),
+      enteredBy: STATE.user.name,
+      enteredAt: new Date().toISOString(),
+    };
+    STATE.leads.push(lead);
+    if (!STATE.useMockData) {
+      apiPost({ action: 'saveLead', lead, user: STATE.user });
+    }
+    count++;
+  });
+  saveMockStorage();
+  toast(`✅ ${count} leads imported successfully!`, 'ok');
+  document.getElementById('bulkPreview').innerHTML = `<div class="note-box" style="background:var(--green-bg);border-color:var(--green-border);color:var(--green)">✅ ${count} leads have been added to the database. <a onclick="navigate('database')" style="font-weight:700;cursor:pointer;text-decoration:underline">View in Leads Database →</a></div>`;
+  document.getElementById('bulkFile').value = '';
+}
+
+// ── VIEW: AUTO INVOICING (owner only) ────────────────────────────
+function formatRp(n) {
+  return 'RP. ' + Number(n || 0).toLocaleString('id-ID');
+}
+
+function invoiceAmountText(n) {
+  return STATE.invoicePrivacyMode ? 'RP. •••••••' : formatRp(n);
+}
+
+function formatInvoiceDate(dateStr) {
+  const d = dateStr ? new Date(dateStr) : new Date();
+  const yy = String(d.getFullYear()).slice(-2);
+  return `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${yy}`;
+}
+
+function invoiceFileDate(dateStr) {
+  const d = dateStr ? new Date(dateStr) : new Date();
+  const yy = String(d.getFullYear()).slice(-2);
+  return `${String(d.getDate()).padStart(2,'0')}${String(d.getMonth()+1).padStart(2,'0')}${yy}`;
+}
+
+function invoiceMonthKey(dateStr) {
+  return dateStr ? getMonthKey(dateStr) : getMonthKey(new Date());
+}
+
+function escapeHtml(v) {
+  return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+}
+
+function autoInvoicing(area) {
+  if (STATE.role !== 'owner') {
+    area.innerHTML = '<div class="empty"><div class="empty-icon">🔒</div><div>Only owners can access auto invoicing.</div></div>';
+    return;
+  }
+  const today = new Date().toISOString().split('T')[0];
+  const nextNo = `MM-INV-${new Date().getFullYear()}-${String((STATE.invoices?.length || 0) + 1).padStart(4,'0')}`;
+  const currentMonth = STATE.currentInvoiceMonth || getMonthKey(new Date());
+  const statusFilter = STATE.invoiceStatusFilter || '';
+  const monthInvoices = [...(STATE.invoices || [])].filter(inv=>invoiceMonthKey(inv.invoiceDate)===currentMonth);
+  const invoices = monthInvoices
+    .filter(inv=>!statusFilter || inv.status===statusFilter)
+    .sort((a,b)=>(b.invoiceDate||'').localeCompare(a.invoiceDate||''));
+  const monthTotal = monthInvoices.reduce((sum, inv)=>sum + Number(inv.total || 0), 0);
+  const filteredTotal = invoices.reduce((sum, inv)=>sum + Number(inv.total || 0), 0);
+  const clientOptions = [...new Set(STATE.leads.map(l=>l.name).filter(Boolean))].sort().map(n=>`<option value="${escapeHtml(n)}"></option>`).join('');
+  area.innerHTML = `
+    <datalist id="invoiceClients">${clientOptions}</datalist>
+    <div class="period-nav">
+      <button class="pnav-btn" onclick="navInvoiceMonth('${prevMonthKey(currentMonth)}')">← Prev</button>
+      <div class="pnav-label">Invoices: ${formatMonthLabel(currentMonth)}</div>
+      <button class="pnav-btn" onclick="navInvoiceMonth('${nextMonthKey(currentMonth)}')">Next →</button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin:-4px 0 12px">
+      <button class="btn btn-ghost btn-sm" onclick="toggleInvoicePrivacy()">
+        ${STATE.invoicePrivacyMode ? '👁 Show Amounts' : '🙈 Hide Amounts'}
+      </button>
+    </div>
+    <div class="stat-row" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+      <div class="stat total"><div class="stat-label">Monthly Invoices</div><div class="stat-value">${monthInvoices.length}</div><div class="stat-sub">${formatMonthLabel(currentMonth)}</div></div>
+      <div class="stat" style="border-top:3px solid var(--blue)"><div class="stat-label">Monthly Total</div><div class="stat-value" style="color:var(--blue);font-size:24px">${invoiceAmountText(monthTotal)}</div><div class="stat-sub">All statuses</div></div>
+      <div class="stat" style="border-top:3px solid var(--green)"><div class="stat-label">Shown Total</div><div class="stat-value" style="color:var(--green);font-size:24px">${invoiceAmountText(filteredTotal)}</div><div class="stat-sub">${statusFilter || 'All statuses'}</div></div>
+    </div>
+    <div class="g2" style="align-items:start;margin-bottom:16px">
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">🧾 New Invoice</div></div>
+        <div class="card-body">
+          <div class="g2">
+            <div class="fg"><label class="fl">Invoice No.</label><input class="fi" id="invNo" value="${nextNo}"></div>
+            <div class="fg"><label class="fl">Invoice Date</label><input class="fi" id="invDate" type="date" value="${today}"></div>
+          </div>
+          <div class="g2">
+            <div class="fg"><label class="fl">Client Name</label><input class="fi" id="invClient" list="invoiceClients" placeholder="e.g. ASHAR"></div>
+            <div class="fg"><label class="fl">Status</label><select class="fi" id="invStatus"><option>Unpaid</option><option>Partial</option><option>Paid</option></select></div>
+          </div>
+          <div class="fg"><label class="fl">Description</label><textarea class="fi" id="invDesc" rows="2" placeholder="e.g. PAYMENT 4 VIDEO REEDIT" style="resize:vertical"></textarea></div>
+          <div class="g2">
+            <div class="fg"><label class="fl">Price</label><input class="fi" id="invPrice" type="number" min="0" step="1000" placeholder="100000"></div>
+            <div class="fg"><label class="fl">Qty</label><input class="fi" id="invQty" type="number" min="1" step="1" value="1"></div>
+          </div>
+          <div class="fg"><label class="fl">Notes</label><textarea class="fi" id="invNotes" rows="2" placeholder="Optional internal note" style="resize:vertical"></textarea></div>
+          <button class="btn btn-primary" style="width:100%" onclick="saveInvoice()">💾 Save Invoice</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📋 Client Invoice List</div>
+          <select class="fi" style="width:auto;font-size:11px;padding:5px 10px" onchange="filterInvoicesByStatus(this.value)">
+            <option value="" ${!statusFilter?'selected':''}>All statuses</option>
+            <option value="Unpaid" ${statusFilter==='Unpaid'?'selected':''}>Unpaid</option>
+            <option value="Partial" ${statusFilter==='Partial'?'selected':''}>Partial</option>
+            <option value="Paid" ${statusFilter==='Paid'?'selected':''}>Paid</option>
+          </select>
+        </div>
+        <div class="card-body">
+          ${invoices.length ? `<div class="tw"><table>
+            <thead><tr><th>Invoice</th><th>Client</th><th>Total</th><th>Status</th><th></th></tr></thead>
+            <tbody>${invoices.map(inv=>`
+              <tr>
+                <td><strong>${escapeHtml(inv.invoiceNo)}</strong><br><span style="font-size:10px;color:var(--text-dim)">${formatInvoiceDate(inv.invoiceDate)}</span></td>
+                <td>${escapeHtml(inv.client)}</td>
+                <td><strong>${invoiceAmountText(inv.total)}</strong></td>
+                <td>
+                  <select class="fi" style="width:auto;font-size:11px;padding:5px 10px" onchange="updateInvoiceStatus('${inv.id}', this.value)">
+                    <option value="Unpaid" ${inv.status==='Unpaid'?'selected':''}>Unpaid</option>
+                    <option value="Partial" ${inv.status==='Partial'?'selected':''}>Partial</option>
+                    <option value="Paid" ${inv.status==='Paid'?'selected':''}>Paid</option>
+                  </select>
+                </td>
+                <td style="white-space:nowrap">
+                  <button class="btn btn-green btn-sm" onclick="generateInvoicePdf('${inv.id}')">PDF</button>
+                  <button class="row-del" onclick="deleteInvoice('${inv.id}')" title="Delete invoice">🗑</button>
+                </td>
+              </tr>`).join('')}</tbody>
+          </table></div>` : '<div class="empty" style="padding:26px"><div class="empty-icon">🧾</div><div>No invoices yet</div></div>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+function saveInvoice() {
+  if (STATE.role !== 'owner') { toast('Only owners can create invoices.', 'err'); return; }
+  const invoiceNo = document.getElementById('invNo')?.value.trim();
+  const invoiceDate = document.getElementById('invDate')?.value;
+  const client = document.getElementById('invClient')?.value.trim();
+  const description = document.getElementById('invDesc')?.value.trim();
+  const price = Number(document.getElementById('invPrice')?.value || 0);
+  const qty = Number(document.getElementById('invQty')?.value || 1);
+  const status = document.getElementById('invStatus')?.value || 'Unpaid';
+  const notes = document.getElementById('invNotes')?.value.trim() || '';
+  if (!invoiceNo || !invoiceDate || !client || !description || !price || !qty) {
+    toast('Please fill invoice no., date, client, description, price, and qty.', 'err');
+    return;
+  }
+  const invoice = {
+    id: 'INV_' + Date.now(),
+    invoiceNo,
+    invoiceDate,
+    client,
+    description,
+    price,
+    qty,
+    total: price * qty,
+    status,
+    notes,
+    createdAt: new Date().toISOString()
+  };
+  STATE.invoices.unshift(invoice);
+  if (!STATE.useMockData) apiPost({ action:'saveInvoice', invoice });
+  saveMockStorage();
+  toast('Invoice saved.', 'ok');
+  autoInvoicing(document.getElementById('contentArea'));
+}
+
+function navInvoiceMonth(monthKey) {
+  STATE.currentInvoiceMonth = monthKey;
+  autoInvoicing(document.getElementById('contentArea'));
+}
+
+function filterInvoicesByStatus(status) {
+  STATE.invoiceStatusFilter = status;
+  autoInvoicing(document.getElementById('contentArea'));
+}
+
+function toggleInvoicePrivacy() {
+  STATE.invoicePrivacyMode = !STATE.invoicePrivacyMode;
+  autoInvoicing(document.getElementById('contentArea'));
+}
+
+function updateInvoiceStatus(id, status) {
+  if (STATE.role !== 'owner') { toast('Only owners can update invoices.', 'err'); return; }
+  const inv = STATE.invoices.find(i=>i.id===id);
+  if (!inv) return;
+  inv.status = status;
+  inv.updatedAt = new Date().toISOString();
+  if (!STATE.useMockData) apiPost({ action:'updateInvoiceStatus', id, status });
+  saveMockStorage();
+  toast(`Invoice marked ${status}.`, 'ok');
+  autoInvoicing(document.getElementById('contentArea'));
+}
+
+function deleteInvoice(id) {
+  if (STATE.role !== 'owner') { toast('Only owners can delete invoices.', 'err'); return; }
+  const inv = STATE.invoices.find(i=>i.id===id);
+  if (!inv) return;
+  if (!confirm(`Delete invoice ${inv.invoiceNo} for ${inv.client}?`)) return;
+  STATE.invoices = STATE.invoices.filter(i=>i.id!==id);
+  if (!STATE.useMockData) apiPost({ action:'deleteInvoice', id });
+  saveMockStorage();
+  toast('Invoice deleted.', 'ok');
+  autoInvoicing(document.getElementById('contentArea'));
+}
+
+function generateInvoicePdf(id) {
+  const inv = STATE.invoices.find(i=>i.id===id);
+  if (!inv) return;
+  if (!window.jspdf?.jsPDF) {
+    toast('PDF library is still loading. Try again in a moment.', 'err');
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const left = 18;
+  const right = pageW - 18;
+  const navy = [24, 33, 58];
+  const blue = [24, 119, 242];
+  const muted = [74, 85, 128];
+  const border = [221, 227, 240];
+  const softBlue = [238, 244, 255];
+  const softGray = [248, 250, 252];
+  const green = [22, 163, 74];
+  const paidColor = inv.status === 'Paid' ? green : blue;
+
+  function fitSingleLine(text, x, y, maxWidth, maxSize, minSize, options={}) {
+    let size = maxSize;
+    doc.setFontSize(size);
+    while (doc.getTextWidth(text) > maxWidth && size > minSize) {
+      size -= 0.5;
+      doc.setFontSize(size);
+    }
+    doc.text(text, x, y, options);
+  }
+
+  function fitWrappedText(text, x, y, maxWidth, maxLines, maxSize, minSize, options={}) {
+    let size = maxSize;
+    let lines = [];
+    do {
+      doc.setFontSize(size);
+      lines = doc.splitTextToSize(text, maxWidth);
+      if (lines.length <= maxLines) break;
+      size -= 0.5;
+    } while (size >= minSize);
+    doc.text(lines.slice(0, maxLines), x, y, { lineHeightFactor:1.18, ...options });
+  }
+
+  doc.setFillColor(...blue);
+  doc.rect(0, 0, pageW, 5, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...navy);
+  doc.setFontSize(19);
+  doc.text('MEDIA MATRIX', left, 24);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...muted);
+  doc.text('Agency', left, 31);
+  doc.setFontSize(9);
+  doc.text('0877-8094-5812', left, 38);
+  doc.text('adm.mediamatrix@gmail.com', left, 44);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...navy);
+  doc.setFontSize(28);
+  doc.text('INVOICE', right, 24, { align:'right' });
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...muted);
+  doc.setFontSize(10);
+  doc.text(inv.invoiceNo, right, 34, { align:'right' });
+
+  doc.setDrawColor(...border);
+  doc.setLineWidth(0.3);
+  doc.line(left, 54, right, 54);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...muted);
+  doc.setFontSize(8);
+  doc.text('INVOICE DATE', left, 68);
+  doc.text('STATUS', 70, 68);
+  doc.text('PREPARED BY', 116, 68);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...navy);
+  doc.setFontSize(10);
+  doc.text(formatInvoiceDate(inv.invoiceDate), left, 76);
+  doc.setTextColor(...paidColor);
+  doc.setFont('helvetica', 'bold');
+  doc.text(inv.status.toUpperCase(), 70, 76);
+  doc.setTextColor(...navy);
+  doc.text('Media Matrix Agency', 116, 76);
+
+  doc.setFillColor(...softBlue);
+  doc.roundedRect(left, 92, right-left, 34, 3, 3, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...blue);
+  doc.setFontSize(8.5);
+  doc.text('BILL TO', left + 6, 104);
+  doc.setTextColor(...navy);
+  doc.setFont('helvetica', 'bold');
+  fitWrappedText(inv.client.toUpperCase(), left + 6, 116, right-left-12, 2, 15, 8.5);
+
+  const y = 146;
+  doc.setFillColor(...navy);
+  doc.roundedRect(left, y, right-left, 10, 2, 2, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.text('DESCRIPTION', left+5, y+6.7);
+  doc.text('PRICE', 118, y+6.7);
+  doc.text('QTY', 149, y+6.7);
+  doc.text('TOTAL', right-5, y+6.7, { align:'right' });
+
+  doc.setFillColor(255,255,255);
+  doc.roundedRect(left, y + 10, right-left, 30, 2, 2, 'S');
+  doc.setDrawColor(...border);
+  doc.line(112, y + 10, 112, y + 40);
+  doc.line(145, y + 10, 145, y + 40);
+  doc.line(159, y + 10, 159, y + 40);
+
+  doc.setTextColor(...navy);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  const descLines = doc.splitTextToSize(inv.description.toUpperCase(), 82);
+  doc.text(descLines.slice(0, 3), left+5, y+23, { lineHeightFactor: 1.2 });
+  fitSingleLine(formatRp(inv.price), 118, y+23, 25, 10, 7);
+  doc.text(String(inv.qty), 152, y+23, { align:'center' });
+  doc.setFont('helvetica', 'bold');
+  fitSingleLine(formatRp(inv.total), right-5, y+23, 30, 10, 7, { align:'right' });
+
+  const totalY = y + 50;
+  doc.setFillColor(...softGray);
+  doc.roundedRect(110, totalY, 82, 22, 3, 3, 'F');
+  doc.setTextColor(...muted);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.text('GRAND TOTAL', 116, totalY + 8);
+  doc.setTextColor(...navy);
+  fitSingleLine(formatRp(inv.total), 186, totalY + 16, 64, 15, 9, { align:'right' });
+
+  doc.setTextColor(...navy);
+  doc.setFontSize(11);
+  doc.text('PAYMENT METHOD', left, 228);
+  doc.text('TERMS AND CONDITION', 112, 228);
+  doc.setDrawColor(...blue);
+  doc.setLineWidth(0.7);
+  doc.line(left, 232, left + 36, 232);
+  doc.line(112, 232, 158, 232);
+
+  doc.setFillColor(...softGray);
+  doc.roundedRect(left, 240, 78, 27, 3, 3, 'F');
+  doc.roundedRect(112, 240, 80, 27, 3, 3, 'F');
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...muted);
+  doc.setFontSize(9.5);
+  doc.text('BCA', left + 5, 249);
+  doc.text('A/N Richard Theodoric Susanto', left + 5, 256);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...navy);
+  doc.text('5910800029', left + 5, 263);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...muted);
+  doc.text('Harap kirim bukti pembayaran', 117, 249);
+  doc.text('maksimal 7 hari setelah', 117, 256);
+  doc.text('menerima invoice.', 117, 263);
+
+  if (inv.notes) {
+    doc.setFontSize(9);
+    doc.setTextColor(...muted);
+    doc.text('Note: ' + inv.notes, left, 277);
+  }
+
+  doc.setDrawColor(...border);
+  doc.line(left, pageH - 18, right, pageH - 18);
+  doc.setFontSize(8);
+  doc.setTextColor(...muted);
+  doc.text('Thank you for trusting Media Matrix Agency.', left, pageH - 11);
+  doc.text('Generated by Media Matrix Sales Dashboard', right, pageH - 11, { align:'right' });
+
+  doc.save(`INVOICE_${inv.client.replace(/[^a-z0-9]+/gi,'_').toUpperCase()}_${invoiceFileDate(inv.invoiceDate)}.pdf`);
+}
+
+// ── VIEW: CAMPAIGN MANAGER (owner only) ──────────────────────────
+function manageCampaigns(area) {
+  function render() {
+    const active   = STATE.campaigns.filter(c=>c.status==='active').length;
+    const inactive = STATE.campaigns.filter(c=>c.status==='inactive').length;
+    area.innerHTML = `
+      <div class="stat-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="stat total"><div class="stat-label">Total Campaigns</div><div class="stat-value">${STATE.campaigns.length}</div></div>
+        <div class="stat" style="border-top:3px solid var(--green)"><div class="stat-label">Active</div><div class="stat-value" style="color:var(--green)">${active}</div><div class="stat-sub">Visible to admin</div></div>
+        <div class="stat" style="border-top:3px solid #94a3b8"><div class="stat-label">Inactive</div><div class="stat-value" style="color:#94a3b8">${inactive}</div><div class="stat-sub">Hidden from admin</div></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-hdr"><div class="card-title">🚀 Campaign List</div></div>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Campaign Name</th><th>Status</th><th>Used in Leads</th><th></th></tr></thead>
+            <tbody>${STATE.campaigns.map(c => {
+              const usedCount = STATE.leads.filter(l=>l.campaign===c.name).length;
+              return `<tr>
+                <td><strong>${c.name}</strong></td>
+                <td><button class="camp-status-toggle ${c.status}" onclick="toggleCampaign('${c.id}')">${c.status==='active'?'✓ Active':'○ Inactive'}</button></td>
+                <td><span style="color:var(--text-mid)">${usedCount} lead${usedCount!==1?'s':''}</span></td>
+                <td>${usedCount===0?`<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="deleteCampaign('${c.id}')">Delete</button>`:'<span style="font-size:10px;color:var(--text-dim)">In use</span>'}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">➕ Add New Campaign</div></div>
+        <div class="card-body">
+          <div style="display:flex;gap:10px;align-items:flex-end">
+            <div class="fg" style="flex:1;margin:0">
+              <label class="fl">Campaign Name</label>
+              <input class="fi" id="newCampName" type="text" placeholder="e.g. META - Brand Y" onkeydown="if(event.key==='Enter')addCampaign()">
+            </div>
+            <button class="btn btn-primary" onclick="addCampaign()">Add Campaign</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:8px">New campaigns are Active by default. Toggle to Inactive to hide them from admin.</div>
+        </div>
+      </div>`;
+  }
+  render();
+  window._reRenderCampaigns = render;
+}
+
+async function toggleCampaign(id) {
+  const c = STATE.campaigns.find(c=>c.id===id);
+  if (!c) return;
+  const prevStatus = c.status;
+  c.status = c.status==='active' ? 'inactive' : 'active';
+  try {
+    if (!STATE.useMockData) {
+      const res = await apiPost({ action:'saveCampaign', campaign:c });
+      if (res && res.success === false) throw new Error(res.error || 'Campaign update failed');
+    }
+    saveMockStorage();
+    if (window._reRenderCampaigns) window._reRenderCampaigns();
+  } catch(e) {
+    c.status = prevStatus;
+    if (window._reRenderCampaigns) window._reRenderCampaigns();
+    toast(e.message || 'Campaign update failed.', 'err');
+  }
+}
+
+async function deleteCampaign(id) {
+  const campaign = STATE.campaigns.find(c=>c.id===id);
+  if (!campaign) return;
+  try {
+    if (!STATE.useMockData) {
+      const res = await apiPost({ action:'deleteCampaign', id });
+      if (res && res.success === false) throw new Error(res.error || 'Campaign delete failed');
+    }
+    STATE.campaigns = STATE.campaigns.filter(c=>c.id!==id);
+    saveMockStorage();
+    if (window._reRenderCampaigns) window._reRenderCampaigns();
+    toast('Campaign deleted.','ok');
+  } catch(e) {
+    toast(e.message || 'Campaign delete failed.', 'err');
+  }
+}
+
+async function addCampaign() {
+  const input = document.getElementById('newCampName');
+  const name  = (input?.value||'').trim();
+  if (!name) { toast('Please enter a campaign name.','err'); return; }
+  if (STATE.campaigns.find(c=>c.name.toLowerCase()===name.toLowerCase())) {
+    toast('A campaign with this name already exists.','err'); return;
+  }
+  const campaign = { id:'c'+Date.now(), name, status:'active' };
+  try {
+    if (!STATE.useMockData) {
+      const res = await apiPost({ action:'saveCampaign', campaign });
+      if (res && res.success === false) throw new Error(res.error || 'Campaign save failed');
+    }
+    STATE.campaigns.push(campaign);
+    saveMockStorage();
+    if (input) input.value = '';
+    if (window._reRenderCampaigns) window._reRenderCampaigns();
+    toast(`✅ "${name}" added as active campaign.`,'ok');
+  } catch(e) {
+    toast(e.message || 'Campaign save failed.', 'err');
+  }
+}
+
+// ── VIEW: DATABASE ────────────────────────────────────────────────
+function database(area) {
+  const leads = [...STATE.leads].sort((a,b) => b.contactDate.localeCompare(a.contactDate));
+  area.innerHTML = `
+    <div class="sbar"><span class="sdot ok"></span><span>${leads.length} leads total across all periods</span></div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-hdr"><div class="card-title">🔗 Database Sheet Links</div></div>
+      <div class="card-body">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <a class="btn btn-green btn-sm" href="https://docs.google.com/spreadsheets/d/1vUdcYJAKHgdg1q5tc_xNgYZKtrZGWj5y23W-lautb8E/edit?gid=0#gid=0" target="_blank" rel="noopener">📊 Open Data Sheet</a>
+          ${STATE.role === 'owner' ? `<a class="btn btn-ghost btn-sm" href="https://docs.google.com/spreadsheets/d/1UHR7z16KKaG2I_hSQBtHNSjfe6ahX9P4kdTcOl2ejtM/edit?gid=460120347#gid=460120347" target="_blank" rel="noopener">🔒 Open Owner Sheet</a>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title">📋 All Leads</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select class="fi" style="width:auto;font-size:11px;padding:5px 10px" onchange="filterDB(this.value,'qual')">
+            <option value="">All qualifications</option>
+            <option>hot</option><option>warm</option><option>cold</option>
+          </select>
+          <select class="fi" style="width:auto;font-size:11px;padding:5px 10px" onchange="filterDB(this.value,'period')">
+            <option value="">All periods</option>
+            ${[...new Set(STATE.leads.map(l=>l.periodKey))].sort().reverse().map(k=>`<option>${k}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div id="dbTable"></div>
+    </div>`;
+  renderDBTable(leads);
+}
+
+function filterDB(val, type) {
+  let leads = [...STATE.leads].sort((a,b) => b.contactDate.localeCompare(a.contactDate));
+  if (type === 'qual' && val) leads = leads.filter(l=>l.qualification===val);
+  if (type === 'period' && val) leads = leads.filter(l=>l.periodKey===val);
+  renderDBTable(leads);
+}
+
+function renderDBTable(leads) {
+  const el = document.getElementById('dbTable');
+  if (!el) return;
+  if (!leads.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><div>No leads found</div></div>'; return; }
+  const canMassDelete = STATE.role === 'owner';
+  el.innerHTML = `
+  ${canMassDelete ? `<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
+    <div style="font-size:11px;color:var(--text-mid)"><strong id="dbSelectedCount">0</strong> selected</div>
+    <button id="dbMassDeleteBtn" class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="deleteSelectedLeads()" disabled>
+      🗑 Delete Selected
+    </button>
+  </div>` : ''}
+  <div class="tw">
+    <table>
+      <thead><tr>
+        ${canMassDelete ? `<th style="width:36px;text-align:center"><input type="checkbox" id="dbSelectAll" onchange="toggleAllDBLeads(this.checked)"></th>` : ''}
+        <th>Name</th><th>IG</th><th>Industry</th><th>Phone</th>
+        <th>Contact Date</th><th>Qualification</th><th>Campaign</th><th>Period</th><th></th>
+      </tr></thead>
+      <tbody>${leads.map(l => `
+        <tr>
+          ${canMassDelete ? `<td style="text-align:center"><input type="checkbox" class="db-lead-check" value="${l.leadId}" onchange="updateDBMassDeleteState()"></td>` : ''}
+          <td><strong>${l.name}</strong></td>
+          <td style="color:var(--blue)">${l.ig}</td>
+          <td><span class="industry-chip">${l.industry}</span></td>
+          <td>${l.phone}</td>
+          <td>${l.contactDate}</td>
+          <td>${qualBadge(l.qualification)}</td>
+          <td style="font-size:11px;color:var(--text-mid)">${l.campaign}</td>
+          <td><span class="badge badge-blue">${l.periodKey}</span></td>
+          <td><button class="row-del" onclick="deleteLead('${l.leadId}')" title="Delete lead">🗑</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function getSelectedDBLeadIds() {
+  return [...document.querySelectorAll('.db-lead-check:checked')].map(cb=>cb.value);
+}
+
+function updateDBMassDeleteState() {
+  const selected = getSelectedDBLeadIds();
+  const btn = document.getElementById('dbMassDeleteBtn');
+  const count = document.getElementById('dbSelectedCount');
+  const all = document.getElementById('dbSelectAll');
+  const checks = [...document.querySelectorAll('.db-lead-check')];
+  if (btn) btn.disabled = selected.length === 0;
+  if (count) count.textContent = selected.length;
+  if (all) {
+    all.checked = checks.length > 0 && selected.length === checks.length;
+    all.indeterminate = selected.length > 0 && selected.length < checks.length;
+  }
+}
+
+function toggleAllDBLeads(checked) {
+  document.querySelectorAll('.db-lead-check').forEach(cb=>cb.checked = checked);
+  updateDBMassDeleteState();
+}
+
+function deleteSelectedLeads() {
+  if (STATE.role !== 'owner') { toast('Only owners can mass delete leads.', 'err'); return; }
+  const ids = getSelectedDBLeadIds();
+  if (!ids.length) { toast('Select leads to delete first.', 'err'); return; }
+  const names = ids.map(id=>STATE.leads.find(l=>l.leadId===id)?.name || id);
+  const preview = names.slice(0,5).join(', ') + (names.length > 5 ? `, and ${names.length-5} more` : '');
+  if (!confirm(`Delete ${ids.length} selected lead${ids.length>1?'s':''}?\n\n${preview}\n\nThis cannot be undone.`)) return;
+  const idSet = new Set(ids);
+  STATE.leads = STATE.leads.filter(l=>!idSet.has(l.leadId));
+  ids.forEach(id => {
+    delete STATE.followups[id];
+    if (!STATE.useMockData) apiPost({ action:'deleteLead', leadId:id });
+  });
+  saveMockStorage();
+  toast(`Deleted ${ids.length} lead${ids.length>1?'s':''}.`, 'ok');
+  database(document.getElementById('contentArea'));
+}
+
+function deleteLead(leadId) {
+  const lead = STATE.leads.find(l=>l.leadId===leadId);
+  if (!lead) return;
+  if (!confirm(`Delete "${lead.name}"? This cannot be undone.`)) return;
+  STATE.leads = STATE.leads.filter(l=>l.leadId!==leadId);
+  delete STATE.followups[leadId];
+  if (!STATE.useMockData) apiPost({ action:'deleteLead', leadId });
+  saveMockStorage();
+  toast('Lead deleted.', 'ok');
+  database(document.getElementById('contentArea'));
+}
+
+// ── PERIOD NAV HELPERS (named fns avoid inline onclick string bugs) ─
+function navTo10(key)      { STATE.currentPeriodKey = key; summary10(document.getElementById('contentArea')); }
+function navTo10Cmp(key)   { STATE.currentPeriodKey = key; compare10(document.getElementById('contentArea')); }
+function navToMonth(key)   { STATE.currentMonth = key;     summaryMonth(document.getElementById('contentArea')); }
+function navToMonthCmp(key){ STATE.currentMonth = key;     compareMonth(document.getElementById('contentArea')); }
+
+// ── VIEW: 10-DAY SUMMARY ──────────────────────────────────────────
+function summary10(area) {
+  const key = STATE.currentPeriodKey;
+  const leads = getLeadsForPeriod(key);
+  const stats = getStats(leads);
+  const engaged = stats.hot + stats.warm;
+  const engagedPct = stats.total ? Math.round(engaged/stats.total*100) : 0;
+  area.innerHTML = `
+    <div class="period-nav">
+      <button class="pnav-btn" onclick="navTo10('${prevPeriodKey(key)}')">← Prev</button>
+      <div class="pnav-label">${formatPeriodLabel(key)}</div>
+      <button class="pnav-btn" onclick="navTo10('${nextPeriodKey(key)}')">Next →</button>
+    </div>
+      ${leads.length === 0 ? `<div class="card"><div class="card-body"><div class="empty"><div class="empty-icon">📭</div><div>No leads entered for this period yet.</div></div></div></div>` : `
+      ${statBlock(stats)}
+      <div class="g2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">📊 Qualification Breakdown</div></div>
+          <div class="card-body">
+            ${barBlock(stats)}
+            <div class="divider"></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span style="font-size:12px;font-weight:600">🤝 Engaged (Hot + Warm):</span>
+              <span style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--green)">${engagedPct}%</span>
+              <span style="font-size:11px;color:var(--text-dim)">${engaged} of ${stats.total} leads</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">🚀 Campaign Performance</div></div>
+          <div class="card-body">${campaignBlock(stats.campaigns, '')}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">🏭 Industry Breakdown</div></div>
+        <div class="card-body">
+          <div class="tw">
+            <table>
+              <thead><tr><th>Industry</th><th>Total Leads</th><th>Hot</th><th>Warm</th><th>Cold</th><th>Engaged %</th></tr></thead>
+              <tbody>${stats.industries.map(ind => {
+                const indLeads = leads.filter(l=>l.industry===ind.name);
+                const ih=indLeads.filter(l=>l.qualification==='hot').length;
+                const iw=indLeads.filter(l=>l.qualification==='warm').length;
+                const ic=indLeads.filter(l=>l.qualification==='cold').length;
+                const ie=ind.count?Math.round((ih+iw)/ind.count*100):0;
+                return `<tr><td><span class="industry-chip">${ind.name}</span></td><td><strong>${ind.count}</strong></td><td>${qualBadge('hot').replace('Hot',ih+'')}</td><td>${qualBadge('warm').replace('Warm',iw+'')}</td><td>${qualBadge('cold').replace('Cold',ic+'')}</td><td><strong style="color:var(--green)">${ie}%</strong></td></tr>`;
+              }).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>`}`;
+}
+
+// ── VIEW: 10-DAY COMPARISON ───────────────────────────────────────
+function compare10(area) {
+  const currKey = STATE.currentPeriodKey;
+  const prevKey = prevPeriodKey(currKey);
+  const curr = getLeadsForPeriod(currKey);
+  const prev = getLeadsForPeriod(prevKey);
+  const cs = getStats(curr);
+  const ps = getStats(prev);
+  function delta(a, b) {
+    if (b === 0 && a === 0) return '<span class="delta eq">—</span>';
+    const d = a - b;
+    const cls = d > 0 ? 'up' : d < 0 ? 'dn' : 'eq';
+    return `<span class="delta ${cls}">${d>0?'+':''}${d}</span>`;
+  }
+  function deltaPct(a, b) {
+    const d = a - b;
+    const cls = d > 0 ? 'up' : d < 0 ? 'dn' : 'eq';
+    return `<span class="delta ${cls}">${d>0?'+':''}${d}pp</span>`;
+  }
+  area.innerHTML = `
+    <div class="period-nav">
+      <button class="pnav-btn" onclick="navTo10Cmp('${prevPeriodKey(currKey)}')">← Prev</button>
+      <div class="pnav-label">Comparing: ${formatPeriodLabel(currKey)}</div>
+      <button class="pnav-btn" onclick="navTo10Cmp('${nextPeriodKey(currKey)}')">Next →</button>
+    </div>
+      <div class="cmp-grid" style="margin-bottom:20px">
+        <div class="cmp-card">
+          <div class="cmp-period">⬅ Previous · ${formatPeriodLabel(prevKey)}</div>
+          <div class="cmp-total">${ps.total}</div>
+          <div class="cmp-sub">Total leads</div>
+          <div class="divider"></div>
+          ${barBlock(ps)}
+        </div>
+        <div class="cmp-card" style="border:2px solid var(--blue);border-top:4px solid var(--blue)">
+          <div class="cmp-period" style="color:var(--blue)">➡ Current · ${formatPeriodLabel(currKey)}</div>
+          <div class="cmp-total" style="color:var(--blue)">${cs.total}</div>
+          <div class="cmp-sub">Total leads</div>
+          <div class="divider"></div>
+          ${barBlock(cs)}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">📊 Comparison Summary</div></div>
+        <div class="card-body">
+          <div class="tw"><table>
+            <thead><tr><th>Metric</th><th>Previous (${prevKey})</th><th>Current (${currKey})</th><th>Change</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Total Leads</strong></td><td>${ps.total}</td><td><strong>${cs.total}</strong></td><td>${delta(cs.total,ps.total)}</td></tr>
+              <tr><td>🔥 Hot (Meetings)</td><td>${ps.hot} (${ps.hotPct}%)</td><td><strong>${cs.hot} (${cs.hotPct}%)</strong></td><td>${delta(cs.hot,ps.hot)} ${deltaPct(cs.hotPct,ps.hotPct)}</td></tr>
+              <tr><td>☀️ Warm</td><td>${ps.warm} (${ps.warmPct}%)</td><td><strong>${cs.warm} (${cs.warmPct}%)</strong></td><td>${delta(cs.warm,ps.warm)} ${deltaPct(cs.warmPct,ps.warmPct)}</td></tr>
+              <tr><td>❄️ Cold</td><td>${ps.cold} (${ps.coldPct}%)</td><td><strong>${cs.cold} (${cs.coldPct}%)</strong></td><td>${delta(cs.cold,ps.cold)} ${deltaPct(cs.coldPct,ps.coldPct)}</td></tr>
+              <tr><td><strong>🤝 Engaged (Hot+Warm)</strong></td>
+                <td>${ps.hot+ps.warm} (${ps.total?Math.round((ps.hot+ps.warm)/ps.total*100):0}%)</td>
+                <td><strong>${cs.hot+cs.warm} (${cs.total?Math.round((cs.hot+cs.warm)/cs.total*100):0}%)</strong></td>
+                <td>${delta(cs.hot+cs.warm,ps.hot+ps.warm)}</td>
+              </tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>`;
+}
+
+// ── VIEW: MONTHLY SUMMARY ─────────────────────────────────────────
+function summaryMonth(area) {
+  const mk = STATE.currentMonth;
+  const leads = getLeadsForMonth(mk);
+  const stats = getStats(leads);
+  const engaged = stats.hot + stats.warm;
+  const engagedPct = stats.total ? Math.round(engaged/stats.total*100) : 0;
+  const periods = ['P1','P2','P3'].map(p => {
+    const pk = mk + '-' + p;
+    const pl = leads.filter(l=>l.periodKey===pk);
+    return { pKey: p, leads: pl, stats: getStats(pl) };
+  });
+  area.innerHTML = `
+    <div class="period-nav">
+      <button class="pnav-btn" onclick="navToMonth('${prevMonthKey(mk)}')">← Prev</button>
+      <div class="pnav-label">${formatMonthLabel(mk)}</div>
+      <button class="pnav-btn" onclick="navToMonth('${nextMonthKey(mk)}')">Next →</button>
+    </div>
+      ${leads.length === 0 ? `<div class="card"><div class="card-body"><div class="empty"><div class="empty-icon">📭</div><div>No leads for ${formatMonthLabel(mk)} yet.</div></div></div></div>` : `
+      ${statBlock(stats)}
+      <div style="margin-bottom:8px;font-size:12px;font-weight:700;color:var(--text-mid)">Engaged (Hot + Warm) this month: <span style="color:var(--green);font-size:16px;font-family:'Syne',sans-serif">${engagedPct}%</span> — ${engaged} of ${stats.total} leads</div>
+      <div class="g2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">📊 Monthly Breakdown</div></div>
+          <div class="card-body">
+            ${barBlock(stats)}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">📅 By 10-Day Period</div></div>
+          <div class="card-body">
+            <div class="tw"><table>
+              <thead><tr><th>Period</th><th>Total</th><th>🔥 Hot%</th><th>☀️ Warm%</th><th>❄️ Cold%</th></tr></thead>
+              <tbody>${periods.map(p=>`
+                <tr>
+                  <td><span class="badge badge-blue">${p.pKey}</span></td>
+                  <td><strong>${p.stats.total}</strong></td>
+                  <td style="color:var(--orange);font-weight:700">${p.stats.hotPct}%</td>
+                  <td style="color:var(--yellow);font-weight:700">${p.stats.warmPct}%</td>
+                  <td style="color:#64748b;font-weight:700">${p.stats.coldPct}%</td>
+                </tr>`).join('')}
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-hdr"><div class="card-title">🚀 Campaign Performance</div></div>
+        <div class="card-body">${campaignBlock(stats.campaigns)}</div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">🏭 Industry Breakdown</div></div>
+        <div class="card-body">
+          <div class="tw"><table>
+            <thead><tr><th>Industry</th><th>Total</th><th>Hot</th><th>Warm</th><th>Cold</th><th>Engaged %</th></tr></thead>
+            <tbody>${stats.industries.map(ind => {
+              const indLeads = leads.filter(l=>l.industry===ind.name);
+              const ih=indLeads.filter(l=>l.qualification==='hot').length;
+              const iw=indLeads.filter(l=>l.qualification==='warm').length;
+              const ic=indLeads.filter(l=>l.qualification==='cold').length;
+              const ie=ind.count?Math.round((ih+iw)/ind.count*100):0;
+              return `<tr><td><span class="industry-chip">${ind.name}</span></td><td>${ind.count}</td><td>${qualBadge('hot').replace('Hot',ih+'')}</td><td>${qualBadge('warm').replace('Warm',iw+'')}</td><td>${qualBadge('cold').replace('Cold',ic+'')}</td><td><strong style="color:var(--green)">${ie}%</strong></td></tr>`;
+            }).join('')}</tbody>
+          </table></div>
+        </div>
+      </div>`}`;
+}
+
+// ── VIEW: MONTHLY COMPARISON ──────────────────────────────────────
+function compareMonth(area) {
+  const currMk = STATE.currentMonth;
+  const prevMk = prevMonthKey(currMk);
+  const curr = getLeadsForMonth(currMk);
+  const prev = getLeadsForMonth(prevMk);
+  const cs = getStats(curr);
+  const ps = getStats(prev);
+  function delta(a, b) {
+    const d = a - b;
+    const cls = d > 0 ? 'up' : d < 0 ? 'dn' : 'eq';
+    return `<span class="delta ${cls}">${d>0?'+':''}${d}</span>`;
+  }
+  function deltaPct(a, b) {
+    const d = a - b;
+    const cls = d > 0 ? 'up' : d < 0 ? 'dn' : 'eq';
+    return `<span class="delta ${cls}">${d>0?'+':''}${d}pp</span>`;
+  }
+  area.innerHTML = `
+    <div class="period-nav">
+      <button class="pnav-btn" onclick="navToMonthCmp('${prevMonthKey(currMk)}')">← Prev</button>
+      <div class="pnav-label">Comparing: ${formatMonthLabel(currMk)}</div>
+      <button class="pnav-btn" onclick="navToMonthCmp('${nextMonthKey(currMk)}')">Next →</button>
+    </div>
+      <div class="cmp-grid" style="margin-bottom:20px">
+        <div class="cmp-card">
+          <div class="cmp-period">⬅ ${formatMonthLabel(prevMk)}</div>
+          <div class="cmp-total">${ps.total}</div>
+          <div class="cmp-sub">Total leads</div>
+          <div class="divider"></div>
+          ${barBlock(ps)}
+          ${ps.campaigns.length ? `<div class="divider"></div><div style="font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px">Top Campaign</div><div style="font-size:12px;font-weight:600">${ps.campaigns[0]?.name||'—'}</div><div style="font-size:11px;color:var(--text-mid)">${ps.campaigns[0]?.count||0} leads · ${ps.campaigns[0]?.pct||0}%</div>` : ''}
+        </div>
+        <div class="cmp-card" style="border:2px solid var(--blue);border-top:4px solid var(--blue)">
+          <div class="cmp-period" style="color:var(--blue)">➡ ${formatMonthLabel(currMk)}</div>
+          <div class="cmp-total" style="color:var(--blue)">${cs.total}</div>
+          <div class="cmp-sub">Total leads</div>
+          <div class="divider"></div>
+          ${barBlock(cs)}
+          ${cs.campaigns.length ? `<div class="divider"></div><div style="font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px">Top Campaign</div><div style="font-size:12px;font-weight:600">${cs.campaigns[0]?.name||'—'}</div><div style="font-size:11px;color:var(--blue)">${cs.campaigns[0]?.count||0} leads · ${cs.campaigns[0]?.pct||0}%</div>` : ''}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">📊 Month-over-Month Comparison</div></div>
+        <div class="card-body">
+          <div class="tw"><table>
+            <thead><tr><th>Metric</th><th>${formatMonthLabel(prevMk)}</th><th>${formatMonthLabel(currMk)}</th><th>Change</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Total Leads</strong></td><td>${ps.total}</td><td><strong>${cs.total}</strong></td><td>${delta(cs.total,ps.total)}</td></tr>
+              <tr><td>🔥 Hot (Meetings)</td><td>${ps.hot} (${ps.hotPct}%)</td><td><strong>${cs.hot} (${cs.hotPct}%)</strong></td><td>${delta(cs.hot,ps.hot)} ${deltaPct(cs.hotPct,ps.hotPct)}</td></tr>
+              <tr><td>☀️ Warm</td><td>${ps.warm} (${ps.warmPct}%)</td><td><strong>${cs.warm} (${cs.warmPct}%)</strong></td><td>${delta(cs.warm,ps.warm)} ${deltaPct(cs.warmPct,ps.warmPct)}</td></tr>
+              <tr><td>❄️ Cold</td><td>${ps.cold} (${ps.coldPct}%)</td><td><strong>${cs.cold} (${cs.coldPct}%)</strong></td><td>${delta(cs.cold,ps.cold)} ${deltaPct(cs.coldPct,ps.coldPct)}</td></tr>
+              <tr><td><strong>🤝 Engaged (Hot+Warm)</strong></td>
+                <td>${ps.hot+ps.warm} (${ps.total?Math.round((ps.hot+ps.warm)/ps.total*100):0}%)</td>
+                <td><strong>${cs.hot+cs.warm} (${cs.total?Math.round((cs.hot+cs.warm)/cs.total*100):0}%)</strong></td>
+                <td>${delta(cs.hot+cs.warm,ps.hot+ps.warm)}</td>
+              </tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>`;
+}
+
+// ── VIEW: EXPORT ──────────────────────────────────────────────────
+function exportData(area) {
+  const allStats = getStats(STATE.leads);
+  const periodCount = [...new Set(STATE.leads.map(l=>l.periodKey))].length;
+  const campCount   = [...new Set(STATE.leads.map(l=>l.campaign))].length;
+  const today       = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+  area.innerHTML = `
+    <div class="g2" style="margin-bottom:20px">
+      <div class="export-box" style="margin-bottom:0">
+        <div class="export-title">📥 Download Excel (.xlsx)</div>
+        <div class="export-desc">
+          Generates a formatted Excel file with <strong>2 tabs</strong> you can open directly in Google Sheets or Excel.<br><br>
+          <span style="opacity:.8">📋 All Leads &nbsp;·&nbsp; 📊 Period Summary</span>
+        </div>
+        <button class="btn btn-green" style="font-size:13px;padding:11px 20px" onclick="doExportXLSX()">
+          📥 Download Excel File
+        </button>
+      </div>
+      <div style="background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:var(--r);padding:20px">
+        <div class="export-title" style="color:var(--blue)">📄 Download CSV</div>
+        <div class="export-desc" style="color:var(--text-mid)">
+          Exports the All Leads table as a plain CSV file. Use this to import directly into Google Sheets via <em>File → Import → Upload</em>.
+        </div>
+        <button class="btn btn-primary" style="font-size:13px;padding:11px 20px" onclick="doExportCSV()">
+          📄 Download CSV
+        </button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-hdr"><div class="card-title">📋 What will be exported</div></div>
+      <div class="card-body">
+        <div class="tw"><table>
+          <thead><tr><th>Sheet / Data</th><th>Records</th><th>Details</th></tr></thead>
+          <tbody>
+            <tr><td><strong>📋 All Leads</strong></td><td><strong>${STATE.leads.length} rows</strong></td><td style="color:var(--text-mid)">All columns: name, IG, industry, contact date, qualification, campaign, phone, period, month, entered by</td></tr>
+            <tr><td><strong>📊 Period Summary</strong></td><td><strong>${periodCount} periods · ${campCount} campaigns</strong></td><td style="color:var(--text-mid)">Campaign performance by 10-day period — total leads, hot, warm, cold, meetings</td></tr>
+          </tbody>
+        </table></div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+          Export generated: ${today} &nbsp;·&nbsp; User: ${STATE.user?.name||'—'}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">🔗 Google Sheets</div></div>
+      <div class="card-body">
+        <div class="tw"><table>
+          <thead><tr><th>Sheet</th><th>Visibility</th><th>Open</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>📊 Auto Sync Sheet</strong></td>
+              <td style="color:var(--green);font-weight:700">Connected data store</td>
+              <td><a class="btn btn-green" style="font-size:12px;padding:8px 12px" href="https://docs.google.com/spreadsheets/d/1avzaPRl7CFW71lYEOEc-D8iniOXwOWY5MyyohZ-FeYQ/edit?usp=sharing" target="_blank" rel="noopener">Open Sheet</a></td>
+            </tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>`;
+}
+
+// ── EXPORT: EXCEL via SheetJS ─────────────────────────────────────
+const EXPORT_LEAD_HEADERS = ['No','Name','IG','Bidang','Contact Date','Qualification','Campaign','PHONE'];
+const EXPORT_PERIOD_METRICS = ['Total Leads','Hot Leads','Warm Leads','Cold Leads','Meetings'];
+
+function exportPeriodKeys() {
+  const keys = [...new Set(STATE.leads.map(l=>l.periodKey).filter(Boolean))].sort();
+  return keys.length ? keys : [''];
+}
+
+function exportMonthKey(l) {
+  if (l.monthKey) return l.monthKey;
+  if (l.periodKey) return l.periodKey.slice(0,7);
+  if (l.contactDate) return getMonthKey(l.contactDate);
+  return '';
+}
+
+function exportMonthKeys() {
+  const keys = [...new Set(STATE.leads.map(exportMonthKey).filter(Boolean))].sort();
+  return keys.length ? keys : [''];
+}
+
+function exportMonthLabel(key) {
+  return key ? formatMonthLabel(key) : 'No Month';
+}
+
+function exportQualificationLabel(q) {
+  const key = (q || '').toLowerCase();
+  if (key === 'hot') return 'HOT (MEETING)';
+  if (key === 'cold') return 'COLD (NO RESPONSE)';
+  if (key === 'warm') return 'WARM';
+  return (q || '').toUpperCase();
+}
+
+function exportLeadsByMonth(monthKey) {
+  return STATE.leads
+    .filter(l=>monthKey ? exportMonthKey(l)===monthKey : !exportMonthKey(l))
+    .slice()
+    .sort((a,b)=>(a.contactDate||'').localeCompare(b.contactDate||'') || (a.name||'').localeCompare(b.name||''));
+}
+
+function styleRange(ws, rangeRef, style) {
+  const range = XLSX.utils.decode_range(rangeRef);
+  for (let R = range.s.r; R <= range.e.r; ++R) {
+    for (let C = range.s.c; C <= range.e.c; ++C) {
+      const addr = XLSX.utils.encode_cell({ r:R, c:C });
+      if (!ws[addr]) ws[addr] = { t:'s', v:'' };
+      ws[addr].s = { ...(ws[addr].s || {}), ...style };
+    }
+  }
+}
+
+function styleCell(ws, addr, style) {
+  if (!ws[addr]) ws[addr] = { t:'s', v:'' };
+  ws[addr].s = { ...(ws[addr].s || {}), ...style };
+}
+
+function applyWorkbookSheetStyles(ws, rows, cols, options={}) {
+  ws['!cols'] = cols.map(w => ({ wch: w }));
+  ws['!rows'] = rows.map((_, i) => i < 2 ? { hpt: 24 } : { hpt: 21 });
+  const ref = XLSX.utils.encode_range({ s:{ r:0, c:0 }, e:{ r:Math.max(rows.length-1, 0), c:cols.length-1 } });
+  ws['!ref'] = ref;
+  styleRange(ws, ref, {
+    font: { name:'Arial', sz:10, color:{ rgb:'1F2937' } },
+    alignment: { vertical:'center', wrapText:true },
+    border: {
+      top:{ style:'thin', color:{ rgb:'E5E7EB' } },
+      bottom:{ style:'thin', color:{ rgb:'E5E7EB' } },
+      left:{ style:'thin', color:{ rgb:'E5E7EB' } },
+      right:{ style:'thin', color:{ rgb:'E5E7EB' } }
+    }
+  });
+  if (options.freeze) ws['!freeze'] = options.freeze;
+}
+
+function doExportXLSX() {
+  if (typeof XLSX === 'undefined') {
+    toast('Excel library still loading — please wait a moment and try again.', 'err');
+    return;
+  }
+  if (!STATE.leads.length) { toast('No leads to export.', 'err'); return; }
+  const wb = XLSX.utils.book_new();
+  const periodKeys = exportPeriodKeys();
+
+  // ── Sheet 1: All Leads ───────────────────────────────────────────
+  const monthKeys = exportMonthKeys();
+  const monthLeadMap = Object.fromEntries(monthKeys.map(mk => [mk, exportLeadsByMonth(mk)]));
+  const maxMonthRows = Math.max(...monthKeys.map(mk => monthLeadMap[mk].length), 0);
+  const leadsRows = [[], []];
+  monthKeys.forEach(mk => {
+    leadsRows[0].push(exportMonthLabel(mk), ...Array(EXPORT_LEAD_HEADERS.length-1).fill(null));
+    leadsRows[1].push(...EXPORT_LEAD_HEADERS);
+  });
+  for (let i = 0; i < maxMonthRows; i++) {
+    const row = [];
+    monthKeys.forEach(mk => {
+      const l = monthLeadMap[mk][i];
+      row.push(
+        i + 1,
+        l?.name || '',
+        l?.ig || '',
+        l?.industry || '',
+        l?.contactDate || '',
+        l ? exportQualificationLabel(l.qualification) : '',
+        l?.campaign || '',
+        l?.phone || ''
+      );
+    });
+    leadsRows.push(row);
+  }
+  const leadsSheet = XLSX.utils.aoa_to_sheet(leadsRows);
+  leadsSheet['!merges'] = monthKeys.map((_, i) => ({
+    s:{ r:0, c:i*EXPORT_LEAD_HEADERS.length },
+    e:{ r:0, c:i*EXPORT_LEAD_HEADERS.length + EXPORT_LEAD_HEADERS.length - 1 }
+  }));
+  applyWorkbookSheetStyles(leadsSheet, leadsRows, monthKeys.flatMap(()=>[6,24,20,16,14,18,28,18]), { freeze:{ xSplit:0, ySplit:2 } });
+  monthKeys.forEach((mk, i) => {
+    const startCol = i * EXPORT_LEAD_HEADERS.length;
+    const endCol = startCol + EXPORT_LEAD_HEADERS.length - 1;
+    styleRange(leadsSheet, XLSX.utils.encode_range({ s:{ r:0, c:startCol }, e:{ r:0, c:endCol } }), {
+      fill:{ fgColor:{ rgb:'DCFCE7' } },
+      font:{ name:'Arial', sz:11, bold:true, color:{ rgb:'166534' } },
+      alignment:{ horizontal:'center', vertical:'center' }
+    });
+    styleRange(leadsSheet, XLSX.utils.encode_range({ s:{ r:1, c:startCol }, e:{ r:1, c:endCol } }), {
+      fill:{ fgColor:{ rgb:'111827' } },
+      font:{ name:'Arial', sz:10, bold:true, color:{ rgb:'FFFFFF' } },
+      alignment:{ horizontal:'center', vertical:'center' }
+    });
+    for (let r = 2; r < leadsRows.length; r++) {
+      const q = leadsRows[r][startCol + 5];
+      const fill = q.includes('HOT') ? 'FFF7ED' : q.includes('WARM') ? 'FEF3C7' : q.includes('COLD') ? 'F8FAFC' : (r % 2 ? 'FFFFFF' : 'F9FAFB');
+      styleRange(leadsSheet, XLSX.utils.encode_range({ s:{ r, c:startCol }, e:{ r, c:endCol } }), { fill:{ fgColor:{ rgb:fill } } });
+      styleCell(leadsSheet, XLSX.utils.encode_cell({ r, c:startCol }), { alignment:{ horizontal:'center', vertical:'center' } });
+    }
+  });
+  XLSX.utils.book_append_sheet(wb, leadsSheet, 'All Leads');
+
+  // ── Sheet 2: Period Summary ──────────────────────────────────────
+  const campaigns = [...new Set(STATE.leads.map(l=>l.campaign || '—'))]
+    .sort((a,b)=>STATE.leads.filter(l=>(l.campaign||'—')===b).length - STATE.leads.filter(l=>(l.campaign||'—')===a).length || a.localeCompare(b));
+  const periodRows = [
+    ['Campaign Name'],
+    ['']
+  ];
+  periodKeys.forEach(pk => {
+    periodRows[0].push(formatPeriodLabel(pk), ...Array(EXPORT_PERIOD_METRICS.length-1).fill(null));
+    periodRows[1].push(...EXPORT_PERIOD_METRICS);
+  });
+  campaigns.forEach(campaign => {
+    const row = [campaign];
+    periodKeys.forEach(pk => {
+      const rows = STATE.leads.filter(l=>(pk ? l.periodKey===pk : !l.periodKey) && (l.campaign || '—')===campaign);
+      const s = getStats(rows);
+      row.push(s.total, s.hot, s.warm, s.cold, s.hot);
+    });
+    periodRows.push(row);
+  });
+  const totalRow = ['Total'];
+  periodKeys.forEach(pk => {
+    const rows = STATE.leads.filter(l=>pk ? l.periodKey===pk : !l.periodKey);
+    const s = getStats(rows);
+    totalRow.push(s.total, s.hot, s.warm, s.cold, s.hot);
+  });
+  periodRows.push(totalRow);
+  const periodSheet = XLSX.utils.aoa_to_sheet(periodRows);
+  periodSheet['!merges'] = periodKeys.map((_, i) => ({
+    s:{ r:0, c:1 + i*EXPORT_PERIOD_METRICS.length },
+    e:{ r:0, c:1 + i*EXPORT_PERIOD_METRICS.length + EXPORT_PERIOD_METRICS.length - 1 }
+  }));
+  applyWorkbookSheetStyles(periodSheet, periodRows, [36, ...periodKeys.flatMap(()=>[12,12,12,12,12])], { freeze:{ xSplit:1, ySplit:2 } });
+  styleCell(periodSheet, 'A1', {
+    fill:{ fgColor:{ rgb:'111827' } },
+    font:{ name:'Arial', sz:10, bold:true, color:{ rgb:'FFFFFF' } },
+    alignment:{ horizontal:'center', vertical:'center' }
+  });
+  periodKeys.forEach((pk, i) => {
+    const startCol = 1 + i*EXPORT_PERIOD_METRICS.length;
+    const endCol = startCol + EXPORT_PERIOD_METRICS.length - 1;
+    styleRange(periodSheet, XLSX.utils.encode_range({ s:{ r:0, c:startCol }, e:{ r:0, c:endCol } }), {
+      fill:{ fgColor:{ rgb:'DBEAFE' } },
+      font:{ name:'Arial', sz:11, bold:true, color:{ rgb:'1D4ED8' } },
+      alignment:{ horizontal:'center', vertical:'center' }
+    });
+    styleRange(periodSheet, XLSX.utils.encode_range({ s:{ r:1, c:startCol }, e:{ r:1, c:endCol } }), {
+      fill:{ fgColor:{ rgb:'111827' } },
+      font:{ name:'Arial', sz:10, bold:true, color:{ rgb:'FFFFFF' } },
+      alignment:{ horizontal:'center', vertical:'center' }
+    });
+  });
+  styleRange(periodSheet, XLSX.utils.encode_range({ s:{ r:periodRows.length-1, c:0 }, e:{ r:periodRows.length-1, c:periodRows[0].length-1 } }), {
+    fill:{ fgColor:{ rgb:'F3F4F6' } },
+    font:{ name:'Arial', sz:10, bold:true, color:{ rgb:'111827' } }
+  });
+  XLSX.utils.book_append_sheet(wb, periodSheet, 'Period Summary');
+
+  // ── Download ─────────────────────────────────────────────────────
+  const filename = `MediaMatrix_Leads_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(wb, filename);
+  toast(`✅ Downloaded: ${filename} (${STATE.leads.length} leads, 2 sheets)`, 'ok');
+}
+
+// ── EXPORT: CSV ───────────────────────────────────────────────────
+function doExportCSV() {
+  if (!STATE.leads.length) { toast('No leads to export.', 'err'); return; }
+  const esc = v => `"${String(v||'').replace(/"/g,'""')}"`;
+  const headers = ['Lead ID','Name','Instagram','Industry','Contact Date','Qualification','Campaign','Phone','Period','Month','Entered By'];
+  const rows = STATE.leads.map(l => [
+    l.leadId, l.name, l.ig, l.industry, l.contactDate,
+    l.qualification, l.campaign, l.phone,
+    l.periodKey, l.periodKey ? l.periodKey.slice(0,7) : '',
+    l.enteredBy||''
+  ].map(esc).join(','));
+  const csv = [headers.map(esc).join(','), ...rows].join('\n');
+  const blob = new Blob(['﻿'+csv], { type: 'text/csv;charset=utf-8;' }); // BOM for proper UTF-8 in Excel
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `MediaMatrix_Leads_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  toast(`✅ Downloaded CSV — ${STATE.leads.length} leads`, 'ok');
+}
+
+// ── EXPORT: Cloud (Apps Script) ───────────────────────────────────
+async function doExportCloud() {
+  if (STATE.useMockData) { toast('Apps Script not connected.', 'err'); return; }
+  toast('Pushing to Google Sheets...', 'ok');
+  const res = await apiPost({ action: 'exportLeadsToSheet', user: STATE.user });
+  if (res?.success) toast('✅ Pushed to Sheets! ' + (res.message||''), 'ok');
+  else toast('Export failed: ' + (res?.error||'unknown error'), 'err');
+}
+
+// ── FOLLOW-UP HELPERS ─────────────────────────────────────────────
+function getFollowupStatus(lead) {
+  const req = FOLLOWUP_REQUIRED[lead.qualification] || 0;
+  const fups = STATE.followups[lead.leadId] || [];
+  const done = fups.length;
+  if (req === 0) return 'done';
+  if (done >= req) return 'done';
+  const lastDate = fups.length ? fups[fups.length-1].date : lead.contactDate;
+  const daysSince = Math.floor((Date.now() - new Date(lastDate)) / 86400000);
+  if (daysSince > 5) return 'overdue';
+  if (daysSince >= 2) return 'due';
+  return 'ontrack';
+}
+
+function statusBadgeHtml(status) {
+  if (status==='overdue') return '<span class="status-badge status-overdue">🚨 Overdue</span>';
+  if (status==='due')     return '<span class="status-badge status-due">⏰ Due</span>';
+  if (status==='done')    return '<span class="status-badge status-done">✅ Done</span>';
+  return '<span class="status-badge status-ontrack">📅 On Track</span>';
+}
+
+function normalizeWhatsappNumber(phone) {
+  let n = String(phone || '').replace(/\D/g, '');
+  if (!n) return '';
+  if (n.startsWith('0')) n = '62' + n.slice(1);
+  else if (n.startsWith('8')) n = '62' + n;
+  return n;
+}
+
+function whatsappLink(phone) {
+  const n = normalizeWhatsappNumber(phone);
+  return n ? `https://wa.me/${n}` : '';
+}
+
+// ── VIEW: FOLLOW-UPS ──────────────────────────────────────────────
+function followups(area) {
+  function render() {
+    const STATUS_ORDER = { overdue:0, due:1, ontrack:2, done:3 };
+    const leads = [...STATE.leads].sort((a,b) =>
+      (STATUS_ORDER[getFollowupStatus(a)]||3) - (STATUS_ORDER[getFollowupStatus(b)]||3)
+    );
+    const overdue = leads.filter(l=>getFollowupStatus(l)==='overdue').length;
+    const due     = leads.filter(l=>getFollowupStatus(l)==='due').length;
+    const done    = leads.filter(l=>getFollowupStatus(l)==='done').length;
+    area.innerHTML = `
+      <div class="stat-row">
+        <div class="stat" style="border-top:3px solid var(--red)">
+          <div class="stat-label">🚨 Overdue</div>
+          <div class="stat-value" style="color:var(--red)">${overdue}</div>
+          <div class="stat-sub">Need follow-up now</div>
+        </div>
+        <div class="stat" style="border-top:3px solid var(--orange)">
+          <div class="stat-label">⏰ Due Soon</div>
+          <div class="stat-value" style="color:var(--orange)">${due}</div>
+          <div class="stat-sub">Follow up within 2 days</div>
+        </div>
+        <div class="stat total">
+          <div class="stat-label">📞 In Progress</div>
+          <div class="stat-value">${leads.length - done}</div>
+          <div class="stat-sub">Active follow-ups</div>
+        </div>
+        <div class="stat" style="border-top:3px solid var(--green)">
+          <div class="stat-label">✅ Completed</div>
+          <div class="stat-value" style="color:var(--green)">${done}</div>
+          <div class="stat-sub">All follow-ups done</div>
+        </div>
+      </div>
+      <div class="note-box" style="margin-bottom:16px">
+        📞 Required follow-ups: <strong>Cold = 2×</strong>, <strong>Warm = 4×</strong>, <strong>Hot = 5×</strong>.
+        Status is <em>Overdue</em> when last contact was more than 5 days ago with follow-ups remaining.
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📞 Follow-up Tracker</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select class="fi" style="width:auto;font-size:11px;padding:5px 10px" onchange="filterFollowups(this.value,'status')">
+              <option value="">All statuses</option>
+              <option value="overdue">🚨 Overdue</option>
+              <option value="due">⏰ Due</option>
+              <option value="ontrack">📅 On Track</option>
+              <option value="done">✅ Done</option>
+            </select>
+            <select class="fi" style="width:auto;font-size:11px;padding:5px 10px" onchange="filterFollowups(this.value,'qual')">
+              <option value="">All qualifications</option>
+              <option value="hot">🔥 Hot</option>
+              <option value="warm">☀️ Warm</option>
+              <option value="cold">❄️ Cold</option>
+            </select>
+          </div>
+        </div>
+        <div id="fuTable"></div>
+      </div>`;
+    renderFollowupTable(leads);
+  }
+  render();
+  window._reRenderFollowups = render;
+}
+
+function renderFollowupTable(leads) {
+  const el = document.getElementById('fuTable');
+  if (!el) return;
+  if (!leads.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><div>No leads found.</div></div>';
+    return;
+  }
+  el.innerHTML = `<div class="tw"><table>
+    <thead><tr>
+      <th>Lead</th><th>Qual</th><th>Contact Date</th>
+      <th>Progress</th><th>Last Follow-up</th><th>Status</th><th></th><th style="text-align:center">WA</th>
+    </tr></thead>
+    <tbody>${leads.map(l => {
+      const req    = FOLLOWUP_REQUIRED[l.qualification] || 0;
+      const fups   = STATE.followups[l.leadId] || [];
+      const done   = fups.length;
+      const status = getFollowupStatus(l);
+      const lastFup = fups.length ? fups[fups.length-1] : null;
+      const wa = whatsappLink(l.phone);
+      const dots = Array.from({length:req},(_,i)=>
+        `<span class="fu-dot ${i<done?'done':'pending'}"></span>`
+      ).join('');
+      return `<tr>
+        <td>
+          <div style="font-weight:700">${l.name}</div>
+          <div style="font-size:10px;color:var(--blue)">${l.ig}</div>
+        </td>
+        <td>${qualBadge(l.qualification)}</td>
+        <td style="color:var(--text-mid);font-size:11px">${l.contactDate}</td>
+        <td>
+          <div class="fu-bar">${dots}</div>
+          <div style="font-size:10px;color:var(--text-dim);margin-top:4px">${done}/${req} done</div>
+        </td>
+        <td>${lastFup
+          ? `<div style="font-size:11px;font-weight:600">${lastFup.date}</div>
+             <div style="font-size:10px;color:var(--text-dim)">${lastFup.result}</div>`
+          : '<span style="color:var(--text-dim);font-size:11px">—</span>'}</td>
+        <td>${statusBadgeHtml(status)}</td>
+        <td><button class="btn btn-ghost btn-sm" onclick="openFollowupModal('${l.leadId}')">
+          ${done < req ? '+ Log' : '👁 View'}
+        </button></td>
+        <td style="text-align:center">${wa
+          ? `<a href="${wa}" target="_blank" rel="noopener" title="Open WhatsApp: ${normalizeWhatsappNumber(l.phone)}" style="font-size:18px;text-decoration:none">🟢</a>`
+          : '<span style="color:var(--text-dim);font-size:11px">—</span>'}</td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table></div>`;
+}
+
+function filterFollowups(val, type) {
+  const STATUS_ORDER = { overdue:0, due:1, ontrack:2, done:3 };
+  let leads = [...STATE.leads].sort((a,b) =>
+    (STATUS_ORDER[getFollowupStatus(a)]||3) - (STATUS_ORDER[getFollowupStatus(b)]||3)
+  );
+  if (type === 'status' && val) leads = leads.filter(l => getFollowupStatus(l) === val);
+  if (type === 'qual'   && val) leads = leads.filter(l => l.qualification === val);
+  renderFollowupTable(leads);
+}
+
+function openFollowupModal(leadId) {
+  const lead = STATE.leads.find(l=>l.leadId===leadId);
+  if (!lead) return;
+  const req  = FOLLOWUP_REQUIRED[lead.qualification] || 0;
+  const fups = STATE.followups[leadId] || [];
+  const done = fups.length;
+  const isDone = done >= req;
+
+  const existing = document.getElementById('fuModal');
+  if (existing) existing.remove();
+
+  const histHtml = fups.length ? `
+    <div class="sl" style="margin-top:16px">History</div>
+    <div class="tw" style="margin-bottom:14px"><table>
+      <thead><tr><th>#</th><th>Date</th><th>Result</th><th>Notes</th></tr></thead>
+      <tbody>${fups.map(f=>`<tr>
+        <td style="font-weight:700">#${f.seq}</td>
+        <td>${f.date}</td>
+        <td>${f.result}</td>
+        <td style="font-size:11px;color:var(--text-mid)">${f.note||'—'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>` : '';
+
+  const dotsHtml = Array.from({length:req},(_,i)=>
+    `<span class="fu-dot ${i<done?'done':'pending'}" style="width:16px;height:16px"></span>`
+  ).join('');
+
+  const modal = document.createElement('div');
+  modal.id = 'fuModal';
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal-box">
+      <button class="modal-close" onclick="document.getElementById('fuModal').remove()">×</button>
+      <div class="modal-title">📞 ${lead.name}</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
+        ${qualBadge(lead.qualification)}
+        <span style="font-size:11px;color:var(--text-mid)">First contact: ${lead.contactDate}</span>
+        <span class="badge badge-blue" style="margin-left:auto">${done}/${req} done</span>
+      </div>
+      <div class="fu-bar" style="margin-bottom:16px">${dotsHtml}</div>
+      ${histHtml}
+      ${!isDone ? `
+        <div class="sl" style="margin-top:${fups.length?'0':'4px'}">Log Follow-up #${done+1}</div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin:0">
+            <label class="fl">Date</label>
+            <input class="fi" id="fuDate" type="date" value="${new Date().toISOString().split('T')[0]}">
+          </div>
+          <div class="fg" style="margin:0">
+            <label class="fl">Result</label>
+            <select class="fi" id="fuResult">
+              <option value="">— Select result —</option>
+              <option>No Answer</option>
+              <option>Replied — Interested</option>
+              <option>Replied — Not Interested</option>
+              <option>Meeting Set</option>
+              <option>Converted</option>
+              <option>Lost</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg" style="margin-bottom:16px">
+          <label class="fl">Notes (optional)</label>
+          <textarea class="fi" id="fuNote" rows="2" placeholder="Any notes about this follow-up..." style="resize:vertical"></textarea>
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="logFollowup('${leadId}')">
+          💾 Save Follow-up #${done+1}
+        </button>
+      ` : `
+        <div class="note-box" style="background:var(--green-bg);border-color:var(--green-border);color:var(--green)">
+          ✅ All ${req} required follow-ups completed for this lead.
+        </div>
+      `}
+    </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+}
+
+function logFollowup(leadId) {
+  const date   = document.getElementById('fuDate')?.value;
+  const result = document.getElementById('fuResult')?.value;
+  const note   = (document.getElementById('fuNote')?.value || '').trim();
+  if (!date)   { toast('Please select a date.', 'err'); return; }
+  if (!result) { toast('Please select a result.', 'err'); return; }
+  if (!STATE.followups[leadId]) STATE.followups[leadId] = [];
+  const seq = STATE.followups[leadId].length + 1;
+  const followup = { seq, date, result, note };
+  STATE.followups[leadId].push(followup);
+  if (!STATE.useMockData) apiPost({ action:'saveFollowup', leadId, followup });
+  saveMockStorage();
+  document.getElementById('fuModal')?.remove();
+  toast(`✅ Follow-up #${seq} logged!`, 'ok');
+  if (window._reRenderFollowups) window._reRenderFollowups();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+// Start at login
+document.getElementById('loginCode').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>
